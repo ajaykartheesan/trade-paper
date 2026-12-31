@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starforge — 2D Arcade Shooter</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud" aria-label="Game status">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">BEST</span>
+          <span class="hud-value" id="hud-best">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">WAVE</span>
+          <span class="hud-value" id="hud-wave">1</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-item">
+          <span class="hud-label">SHIELD</span>
+          <div class="shield-bar" role="progressbar" aria-label="Shield health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div class="shield-fill" id="hud-shield-fill"></div>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="btn-mute" title="Toggle sound" aria-label="Toggle sound">
+          SFX ON
+        </button>
+        <button type="button" class="icon-btn" id="btn-pause" title="Pause game (P)" aria-label="Pause game">
+          PAUSE
+        </button>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="game-canvas" width="960" height="600"></canvas>
+
+      <!-- Start Overlay -->
+      <section class="overlay" id="overlay-start" aria-live="polite">
+        <h1 class="title">STARFORGE</h1>
+        <p class="subtitle">Pilot your interceptor through endless drone waves. Collect energy shards to boost your multiplier and restore shields.</p>
+        <div class="controls-grid">
+          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
+          <div><kbd>Mouse</kbd> Aim &amp; <kbd>Click</kbd> / <kbd>Space</kbd> Fire</div>
+          <div><kbd>Shift</kbd> Dash (brief invulnerability)</div>
+          <div><kbd>P</kbd> Pause / Resume</div>
+        </div>
+        <button type="button" class="primary-btn" id="btn-start">PLAY GAME</button>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay hidden" id="overlay-pause" aria-live="polite">
+        <h2 class="title small">PAUSED</h2>
+        <p class="subtitle">Take a breather, pilot.</p>
+        <div class="btn-row">
+          <button type="button" class="primary-btn" id="btn-resume">RESUME</button>
+          <button type="button" class="secondary-btn" id="btn-restart-pause">RESTART</button>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section class="overlay hidden" id="overlay-gameover" aria-live="polite">
+        <h2 class="title small">HULL BREACHED</h2>
+        <div class="summary-stats">
+          <div class="summary-item">
+            <span class="hud-label">FINAL SCORE</span>
+            <span class="hud-value accent" id="final-score">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="hud-label">BEST SCORE</span>
+            <span class="hud-value" id="final-best">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="hud-label">WAVE REACHED</span>
+            <span class="hud-value" id="final-wave">1</span>
+          </div>
+        </div>
+        <button type="button" class="primary-btn" id="btn-restart">PLAY AGAIN</button>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <span id="hud-multiplier">MULTIPLIER: x1</span>
+      <span id="hud-dash">DASH: READY</span>
+    </footer>
+  </div>
+
+  <!-- Classic script order ensures zero CORS issues when opened via file:// or http:// -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
