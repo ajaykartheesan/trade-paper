@@ -826,11 +826,11 @@
       }
     }
 
-    // Check exit door (Level 3 requires delivering the fragile cargo safely!)
+    // Check exit door (Levels 3, 4 & 5 require delivering the fragile cargo safely!)
     if (puzzleSwitch.pressed && rectsOverlap(player, exitDoor)) {
       const cargoSafeAtDoor =
         cargo.health > 0 && (cargo.carried || rectsOverlap(cargo, exitDoor));
-      if (currentLevel === 3 && !cargoSafeAtDoor) {
+      if (currentLevel >= 3 && !cargoSafeAtDoor) {
         ui.hint.textContent = "Bring the fragile cargo safely to the exit door!";
       } else {
         winLevel();
