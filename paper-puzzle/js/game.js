@@ -93,6 +93,7 @@
   const exitDoor = { x: 800, y: 85, w: 50, h: 70 };
 
   const player = {
+    name: "Player 1",
     x: 92,
     y: 418,
     w: 28,
@@ -192,11 +193,17 @@
       player.y += player.activeElevator.dy;
     }
 
-    // Horizontal input
+    // Smooth horizontal movement with acceleration and deceleration
     let moveX = 0;
     if (keys.has("KeyA") || keys.has("ArrowLeft")) moveX -= 1;
     if (keys.has("KeyD") || keys.has("ArrowRight")) moveX += 1;
-    player.vx = moveX * MOVE_SPEED;
+    const targetVx = moveX * MOVE_SPEED;
+    const accel = moveX !== 0 ? 1800 : 2100;
+    if (player.vx < targetVx) {
+      player.vx = Math.min(targetVx, player.vx + accel * dt);
+    } else if (player.vx > targetVx) {
+      player.vx = Math.max(targetVx, player.vx - accel * dt);
+    }
     if (moveX !== 0) player.facing = moveX;
 
     // Jump
@@ -466,6 +473,27 @@
     ctx.arc(player.x + 10 + eyeOffset, player.y + 14, 2.6, 0, Math.PI * 2);
     ctx.arc(player.x + 18 + eyeOffset, player.y + 14, 2.6, 0, Math.PI * 2);
     ctx.fill();
+
+    // Floating name tag ("Player 1")
+    ctx.save();
+    ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+    const label = player.name;
+    const textW = ctx.measureText(label).width;
+    const padX = 6;
+    const tagW = textW + padX * 2;
+    const tagH = 18;
+    const tagX = player.x + player.w / 2 - tagW / 2;
+    const tagY = player.y - tagH - 6;
+
+    ctx.fillStyle = "rgba(61, 64, 91, 0.88)";
+    drawRoundedRect(tagX, tagY, tagW, tagH, 5);
+    ctx.fill();
+
+    ctx.fillStyle = COLORS.paper;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, player.x + player.w / 2, tagY + tagH / 2 + 0.5);
+    ctx.restore();
   }
 
   function render() {
