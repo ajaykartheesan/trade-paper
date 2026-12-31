@@ -140,6 +140,7 @@
   };
 
   function getTargetScore() {
+    if (currentLevel === 4) return 250;
     return currentLevel === 3 ? 200 : 100;
   }
 
@@ -246,7 +247,41 @@
   }
 
   function applyLevelLayout(lvl) {
-    if (lvl === 3) {
+    if (lvl === 4) {
+      // Level 4: Challenging 3-floor puzzle with 3 connected lifts & limited energy (80%)
+      platforms.splice(
+        0,
+        platforms.length,
+        { x: 28, y: 472, w: 196, h: 20, color: COLORS.coral },  // Floor 1 West (spawn)
+        { x: 356, y: 472, w: 220, h: 20, color: COLORS.amber }, // Floor 1 Center
+        { x: 716, y: 472, w: 216, h: 20, color: COLORS.blue },  // Floor 1 East
+        { x: 100, y: 318, w: 210, h: 20, color: COLORS.sage },  // Floor 2 West
+        { x: 560, y: 318, w: 300, h: 20, color: COLORS.amber }, // Floor 2 East (switch!)
+        { x: 160, y: 162, w: 500, h: 20, color: COLORS.blue }   // Floor 3 Top (exit West)
+      );
+      elevators.splice(
+        0,
+        elevators.length,
+        { x: 248, y: 472, w: 80, h: 18, minY: 318, maxY: 472, targetY: 472, speed: 125, dy: 0, moving: false, tabColor: COLORS.sage },
+        { x: 604, y: 472, w: 84, h: 18, minY: 318, maxY: 472, targetY: 472, speed: 125, dy: 0, moving: false, tabColor: COLORS.amber },
+        { x: 430, y: 318, w: 86, h: 18, minY: 162, maxY: 318, targetY: 318, speed: 130, dy: 0, moving: false, tabColor: COLORS.blue }
+      );
+      puzzleSwitch.x = 770;
+      puzzleSwitch.y = 304;
+      exitDoor.x = 220;
+      exitDoor.y = 92;
+      player.x = 68;
+      player.y = 434;
+      cargo.x = 140;
+      cargo.y = 444;
+      obstacles.splice(
+        0,
+        obstacles.length,
+        { x: 380, y: 444, w: 26, h: 26, axis: "x", min: 364, max: 540, speed: 105, dir: 1 },
+        { x: 600, y: 290, w: 26, h: 26, axis: "x", min: 572, max: 720, speed: 112, dir: -1 },
+        { x: 320, y: 134, w: 26, h: 26, axis: "x", min: 290, max: 620, speed: 118, dir: 1 }
+      );
+    } else if (lvl === 3) {
       // Level 3: 3-floor room with 3 connected paper elevators & dual cargo paths
       platforms.splice(
         0,
@@ -388,13 +423,13 @@
       } catch (_) {}
     }
     ui.winTitle.textContent = "LEVEL " + currentLevel + " CLEARED!";
-    if (currentLevel < 3) {
+    if (currentLevel < 4) {
       const next = currentLevel + 1;
       ui.winSubtitle.textContent = "Score: " + score + " / " + target + " — Level " + next + " is automatically unlocked!";
       ui.btnNextLevel.style.display = "inline-block";
       ui.btnNextLevel.textContent = "PLAY LEVEL " + next;
     } else {
-      ui.winSubtitle.textContent = "Score: " + score + " / " + target + " — Safe cargo delivered! Level 4 is now unlocked!";
+      ui.winSubtitle.textContent = "Score: " + score + " / " + target + " — Congratulations! You mastered all 4 puzzle rooms!";
       ui.btnNextLevel.style.display = "none";
     }
     mode = "win";
@@ -403,7 +438,7 @@
   }
 
   function resetRoom() {
-    elevatorEnergy = MAX_ELEVATOR_ENERGY;
+    elevatorEnergy = currentLevel === 4 ? 80 : MAX_ELEVATOR_ENERGY;
     score = 0;
     scoredPickup = false;
     scoredRuleSwap = false;
@@ -1157,7 +1192,7 @@
   });
   ui.btnMenuTop.addEventListener("click", showMenu);
   ui.btnNextLevel.addEventListener("click", function () {
-    currentLevel = Math.min(3, currentLevel + 1);
+    currentLevel = Math.min(4, currentLevel + 1);
     startGame();
   });
   ui.btnReplay.addEventListener("click", startGame);
