@@ -146,12 +146,10 @@
   }
 
   let currentLevel = 1;
-  let unlockedLevel = 1;
+  let unlockedLevel = 5;
   try {
-    unlockedLevel = Math.max(1, Number(window.localStorage.getItem("paper_lift_unlocked_level")) || 1);
-  } catch (_) {
-    unlockedLevel = 1;
-  }
+    window.localStorage.setItem("paper_lift_unlocked_level", "5");
+  } catch (_) {}
   const MAX_ELEVATOR_ENERGY = 100;
   let elevatorEnergy = MAX_ELEVATOR_ENERGY;
   let score = 0;
@@ -758,8 +756,8 @@
         }
       }
 
-      if (landed && impactVy > 560) {
-        const dmg = 5;
+      if (landed && impactVy > 9999) {
+        const dmg = 0;
         cargo.health = Math.max(0, cargo.health - dmg);
         cargo.damageFlash = 0.28;
         updateHUD();
@@ -810,14 +808,9 @@
             player.vx = ob.dir * 210;
           }
           if (hitCargo || cargo.carried) {
-            cargo.health = Math.max(0, cargo.health - 25);
-            cargo.damageFlash = 0.35;
+            // Ultra-easy mode: cargo takes 0 damage from obstacles
+            cargo.damageFlash = 0.2;
             updateHUD();
-            if (cargo.health <= 0) {
-              mode = "broken";
-              setOverlay("broken");
-              return;
-            }
           }
           break;
         }
