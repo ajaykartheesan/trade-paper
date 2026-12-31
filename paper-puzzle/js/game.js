@@ -138,7 +138,10 @@
     damageFlash: 0,
   };
 
-  const TARGET_SCORE = 100;
+  function getTargetScore() {
+    return currentLevel === 3 ? 200 : 100;
+  }
+
   let currentLevel = 1;
   let unlockedLevel = 1;
   try {
@@ -193,7 +196,7 @@
     ui.cargoPct.textContent = pct + "%";
 
     ui.level.textContent = "LVL " + currentLevel;
-    ui.score.textContent = "SCORE: " + score + " / " + TARGET_SCORE;
+    ui.score.textContent = "SCORE: " + score + " / " + getTargetScore();
     ui.energy.textContent = "LIFT: " + elevatorEnergy + "%";
     if (elevatorEnergy <= 0) {
       ui.energy.classList.remove("subtle");
@@ -216,7 +219,7 @@
   }
 
   function addScore(points) {
-    score = Math.min(TARGET_SCORE, score + points);
+    score = Math.min(getTargetScore(), score + points);
     updateHUD();
   }
 
@@ -364,8 +367,9 @@
   }
 
   function winLevel() {
-    score = TARGET_SCORE;
-    if (currentLevel < 3 && unlockedLevel < currentLevel + 1) {
+    const target = getTargetScore();
+    score = target;
+    if (currentLevel < 4 && unlockedLevel < currentLevel + 1) {
       unlockedLevel = currentLevel + 1;
       try {
         window.localStorage.setItem("paper_lift_unlocked_level", String(unlockedLevel));
@@ -374,11 +378,11 @@
     ui.winTitle.textContent = "LEVEL " + currentLevel + " CLEARED!";
     if (currentLevel < 3) {
       const next = currentLevel + 1;
-      ui.winSubtitle.textContent = "Score: " + score + " / " + TARGET_SCORE + " — Level " + next + " is automatically unlocked!";
+      ui.winSubtitle.textContent = "Score: " + score + " / " + target + " — Level " + next + " is automatically unlocked!";
       ui.btnNextLevel.style.display = "inline-block";
       ui.btnNextLevel.textContent = "PLAY LEVEL " + next;
     } else {
-      ui.winSubtitle.textContent = "Score: " + score + " / " + TARGET_SCORE + " — All 3 puzzle rooms completed!";
+      ui.winSubtitle.textContent = "Score: " + score + " / " + target + " — Safe cargo delivered! Level 4 is now unlocked!";
       ui.btnNextLevel.style.display = "none";
     }
     mode = "win";
@@ -735,9 +739,15 @@
       }
     }
 
-    // Check exit door (victory condition: unlocked door reached -> 100/100 target score)
+    // Check exit door (Level 3 requires delivering the fragile cargo safely!)
     if (puzzleSwitch.pressed && rectsOverlap(player, exitDoor)) {
-      winLevel();
+      const cargoSafeAtDoor =
+        cargo.health > 0 && (cargo.carried || rectsOverlap(cargo, exitDoor));
+      if (currentLevel === 3 && !cargoSafeAtDoor) {
+        ui.hint.textContent = "Bring the fragile cargo safely to the exit door!";
+      } else {
+        winLevel();
+      }
     }
   }
 
