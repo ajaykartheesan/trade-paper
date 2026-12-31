@@ -217,21 +217,137 @@
     }
   }
 
+  function applyLevelLayout(lvl) {
+    if (lvl === 3) {
+      // Level 3: 3-floor room with 3 connected paper elevators & dual cargo paths
+      platforms.splice(
+        0,
+        platforms.length,
+        { x: 28, y: 472, w: 220, h: 20, color: COLORS.coral },  // Floor 1 West (spawn)
+        { x: 380, y: 472, w: 220, h: 20, color: COLORS.amber }, // Floor 1 Center (cargo transfer)
+        { x: 720, y: 472, w: 212, h: 20, color: COLORS.blue },  // Floor 1 East
+        { x: 110, y: 318, w: 230, h: 20, color: COLORS.sage },  // Floor 2 West (switch path)
+        { x: 560, y: 318, w: 260, h: 20, color: COLORS.sage },  // Floor 2 East (bridge)
+        { x: 260, y: 162, w: 460, h: 20, color: COLORS.coral }  // Floor 3 Top (exit deck)
+      );
+      elevators.splice(
+        0,
+        elevators.length,
+        {
+          x: 274,
+          y: 472,
+          w: 80,
+          h: 18,
+          minY: 318,
+          maxY: 472,
+          targetY: 472,
+          speed: 125,
+          dy: 0,
+          moving: false,
+          tabColor: COLORS.sage,
+        },
+        {
+          x: 618,
+          y: 472,
+          w: 80,
+          h: 18,
+          minY: 318,
+          maxY: 472,
+          targetY: 472,
+          speed: 125,
+          dy: 0,
+          moving: false,
+          tabColor: COLORS.blue,
+        },
+        {
+          x: 446,
+          y: 318,
+          w: 84,
+          h: 18,
+          minY: 162,
+          maxY: 318,
+          targetY: 318,
+          speed: 130,
+          dy: 0,
+          moving: false,
+          tabColor: COLORS.coral,
+        }
+      );
+      puzzleSwitch.x = 176;
+      puzzleSwitch.y = 304;
+      exitDoor.x = 640;
+      exitDoor.y = 92;
+      player.x = 76;
+      player.y = 434;
+      cargo.x = 152;
+      cargo.y = 444;
+    } else if (lvl === 2) {
+      platforms.splice(
+        0,
+        platforms.length,
+        { x: 28, y: 456, w: 204, h: 20, color: COLORS.coral },
+        { x: 340, y: 390, w: 210, h: 20, color: COLORS.sage },
+        { x: 720, y: 320, w: 212, h: 20, color: COLORS.amber },
+        { x: 100, y: 230, w: 224, h: 20, color: COLORS.blue },
+        { x: 560, y: 155, w: 320, h: 20, color: COLORS.sage }
+      );
+      elevators.splice(
+        0,
+        elevators.length,
+        { x: 256, y: 456, w: 84, h: 18, minY: 230, maxY: 456, targetY: 456, speed: 120, dy: 0, moving: false, tabColor: COLORS.blue },
+        { x: 604, y: 410, w: 86, h: 18, minY: 155, maxY: 410, targetY: 410, speed: 130, dy: 0, moving: false, tabColor: COLORS.coral }
+      );
+      puzzleSwitch.x = 140;
+      puzzleSwitch.y = 216;
+      exitDoor.x = 800;
+      exitDoor.y = 85;
+      player.x = 92;
+      player.y = 418;
+      cargo.x = 172;
+      cargo.y = 430;
+    } else {
+      platforms.splice(
+        0,
+        platforms.length,
+        { x: 28, y: 456, w: 204, h: 20, color: COLORS.coral },
+        { x: 360, y: 410, w: 210, h: 20, color: COLORS.sage },
+        { x: 720, y: 320, w: 212, h: 20, color: COLORS.amber },
+        { x: 100, y: 230, w: 224, h: 20, color: COLORS.blue },
+        { x: 560, y: 155, w: 320, h: 20, color: COLORS.sage }
+      );
+      elevators.splice(
+        0,
+        elevators.length,
+        { x: 256, y: 456, w: 84, h: 18, minY: 230, maxY: 456, targetY: 456, speed: 120, dy: 0, moving: false, tabColor: COLORS.blue },
+        { x: 604, y: 410, w: 86, h: 18, minY: 155, maxY: 410, targetY: 410, speed: 130, dy: 0, moving: false, tabColor: COLORS.coral }
+      );
+      puzzleSwitch.x = 800;
+      puzzleSwitch.y = 306;
+      exitDoor.x = 800;
+      exitDoor.y = 85;
+      player.x = 92;
+      player.y = 418;
+      cargo.x = 156;
+      cargo.y = 430;
+    }
+  }
+
   function winLevel() {
     score = TARGET_SCORE;
-    if (currentLevel === 1 && unlockedLevel < 2) {
-      unlockedLevel = 2;
+    if (currentLevel < 3 && unlockedLevel < currentLevel + 1) {
+      unlockedLevel = currentLevel + 1;
       try {
-        window.localStorage.setItem("paper_lift_unlocked_level", "2");
+        window.localStorage.setItem("paper_lift_unlocked_level", String(unlockedLevel));
       } catch (_) {}
     }
     ui.winTitle.textContent = "LEVEL " + currentLevel + " CLEARED!";
-    if (currentLevel === 1) {
-      ui.winSubtitle.textContent = "Score: " + score + " / " + TARGET_SCORE + " — Level 2 is automatically unlocked!";
+    if (currentLevel < 3) {
+      const next = currentLevel + 1;
+      ui.winSubtitle.textContent = "Score: " + score + " / " + TARGET_SCORE + " — Level " + next + " is automatically unlocked!";
       ui.btnNextLevel.style.display = "inline-block";
-      ui.btnNextLevel.textContent = "PLAY LEVEL 2";
+      ui.btnNextLevel.textContent = "PLAY LEVEL " + next;
     } else {
-      ui.winSubtitle.textContent = "Score: " + score + " / " + TARGET_SCORE + " — You completed both puzzle rooms!";
+      ui.winSubtitle.textContent = "Score: " + score + " / " + TARGET_SCORE + " — All 3 puzzle rooms completed!";
       ui.btnNextLevel.style.display = "none";
     }
     mode = "win";
@@ -243,15 +359,11 @@
     score = 0;
     scoredPickup = false;
     scoredRuleSwap = false;
-    player.x = 92;
-    player.y = 418;
     player.vx = 0;
     player.vy = 0;
     player.grounded = false;
     player.facing = 1;
     player.activeElevator = null;
-    cargo.x = currentLevel === 2 ? 172 : 156;
-    cargo.y = 430;
     cargo.vx = 0;
     cargo.vy = 0;
     cargo.health = cargo.maxHealth;
@@ -259,27 +371,7 @@
     cargo.activeElevator = null;
     cargo.damageFlash = 0;
     puzzleSwitch.pressed = false;
-    if (currentLevel === 2) {
-      puzzleSwitch.x = 140;
-      puzzleSwitch.y = 216;
-      platforms[1].x = 340;
-      platforms[1].y = 390;
-      elevators[0].minY = 230;
-      elevators[1].minY = 155;
-    } else {
-      puzzleSwitch.x = 800;
-      puzzleSwitch.y = 306;
-      platforms[1].x = 360;
-      platforms[1].y = 410;
-    }
-    elevators[0].y = 456;
-    elevators[0].targetY = 456;
-    elevators[0].moving = false;
-    elevators[0].dy = 0;
-    elevators[1].y = 410;
-    elevators[1].targetY = 410;
-    elevators[1].moving = false;
-    elevators[1].dy = 0;
+    applyLevelLayout(currentLevel);
     updateHUD();
   }
 
@@ -903,7 +995,7 @@
   });
   ui.btnMenuTop.addEventListener("click", showMenu);
   ui.btnNextLevel.addEventListener("click", function () {
-    currentLevel = 2;
+    currentLevel = Math.min(3, currentLevel + 1);
     startGame();
   });
   ui.btnReplay.addEventListener("click", startGame);
