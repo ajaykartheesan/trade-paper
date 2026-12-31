@@ -140,7 +140,7 @@
   };
 
   function getTargetScore() {
-    if (currentLevel === 4) return 250;
+    if (currentLevel === 4) return 300;
     return currentLevel === 3 ? 200 : 100;
   }
 
@@ -416,7 +416,7 @@
   function winLevel() {
     const target = getTargetScore();
     score = target;
-    if (currentLevel < 4 && unlockedLevel < currentLevel + 1) {
+    if (currentLevel < 5 && unlockedLevel < currentLevel + 1) {
       unlockedLevel = currentLevel + 1;
       try {
         window.localStorage.setItem("paper_lift_unlocked_level", String(unlockedLevel));
@@ -429,7 +429,7 @@
       ui.btnNextLevel.style.display = "inline-block";
       ui.btnNextLevel.textContent = "PLAY LEVEL " + next;
     } else {
-      ui.winSubtitle.textContent = "Score: " + score + " / " + target + " — Congratulations! You mastered all 4 puzzle rooms!";
+      ui.winSubtitle.textContent = "Score: " + score + " / " + target + " — Victory! Level 5 is automatically unlocked!";
       ui.btnNextLevel.style.display = "none";
     }
     mode = "win";
