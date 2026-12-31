@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paper Lift — 2D Puzzle Room</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud" aria-label="Puzzle room status">
+      <div class="hud-group">
+        <span class="hud-title">PAPER LIFT</span>
+        <span class="status-pill" id="hud-door">DOOR: LOCKED</span>
+        <span class="status-pill subtle" id="hud-room">ROOM 01</span>
+      </div>
+      <div class="hud-group">
+        <button type="button" class="icon-btn" id="btn-reset">RESET (R)</button>
+        <button type="button" class="icon-btn" id="btn-menu-top">MENU</button>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="game-canvas" width="960" height="600"></canvas>
+
+      <!-- Main Menu -->
+      <section class="overlay" id="overlay-menu" aria-live="polite">
+        <h1 class="title">PAPER LIFT</h1>
+        <p class="subtitle">Ride folded paper elevators across the room, press the star switch, and reach the exit door.</p>
+        <div class="menu-actions">
+          <button type="button" class="primary-btn menu-btn" id="btn-play">PLAY</button>
+          <button type="button" class="secondary-btn menu-btn" id="btn-instructions">INSTRUCTIONS</button>
+          <button type="button" class="ghost-btn menu-btn" id="btn-exit">EXIT</button>
+        </div>
+      </section>
+
+      <!-- Instructions -->
+      <section class="overlay hidden" id="overlay-instructions" aria-live="polite">
+        <h2 class="title small">INSTRUCTIONS</h2>
+        <p class="subtitle">Explore the single-screen puzzle room. Use the moving paper elevators to reach the golden switch, unlock the door, and step inside.</p>
+        <div class="controls-grid">
+          <div><kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> Move</div>
+          <div><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> Jump</div>
+          <div><kbd>R</kbd> Reset Room</div>
+          <div><kbd>Esc</kbd> Main Menu</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="secondary-btn" id="btn-back">BACK</button>
+          <button type="button" class="primary-btn" id="btn-play-from-info">PLAY NOW</button>
+        </div>
+      </section>
+
+      <!-- Win Overlay -->
+      <section class="overlay hidden" id="overlay-win" aria-live="polite">
+        <h2 class="title small">ROOM CLEARED!</h2>
+        <p class="subtitle">Nice work! You unlocked the door and escaped the paper room.</p>
+        <div class="btn-row">
+          <button type="button" class="primary-btn" id="btn-replay">PLAY AGAIN</button>
+          <button type="button" class="secondary-btn" id="btn-menu-win">MAIN MENU</button>
+        </div>
+      </section>
+
+      <!-- Exit Overlay -->
+      <section class="overlay hidden" id="overlay-exit" aria-live="polite">
+        <h2 class="title small">THANKS FOR PLAYING</h2>
+        <p class="subtitle">You can safely close this tab or return to the main menu anytime.</p>
+        <button type="button" class="primary-btn" id="btn-return">RETURN TO MENU</button>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <span>Move: A/D or Arrows &nbsp;•&nbsp; Jump: W / Up / Space</span>
+      <span id="hud-hint">Step on the golden switch to unlock the door</span>
+    </footer>
+  </div>
+
+  <script src="js/game.js"></script>
+</body>
+</html>

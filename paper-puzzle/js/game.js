@@ -1,0 +1,528 @@
+(function () {
+  const WIDTH = 960;
+  const HEIGHT = 600;
+  const GRAVITY = 1280;
+  const MOVE_SPEED = 240;
+  const JUMP_FORCE = -520;
+
+  const COLORS = {
+    roomBg: "#fdf9ee",
+    gridLine: "rgba(61, 64, 91, 0.06)",
+    wall: "#3d405b",
+    floorTop: "#52577a",
+    coral: "#e07a5f",
+    sage: "#81b29a",
+    amber: "#f2cc8f",
+    blue: "#6b9ac4",
+    paper: "#fffdf7",
+    paperFold: "#ebe4d1",
+    shadow: "rgba(61, 64, 91, 0.14)",
+    doorLocked: "#c95b45",
+    doorOpen: "#2a9d8f",
+  };
+
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+
+  const ui = {
+    door: document.getElementById("hud-door"),
+    hint: document.getElementById("hud-hint"),
+    overlayMenu: document.getElementById("overlay-menu"),
+    overlayInstructions: document.getElementById("overlay-instructions"),
+    overlayWin: document.getElementById("overlay-win"),
+    overlayExit: document.getElementById("overlay-exit"),
+    btnPlay: document.getElementById("btn-play"),
+    btnInstructions: document.getElementById("btn-instructions"),
+    btnBack: document.getElementById("btn-back"),
+    btnPlayFromInfo: document.getElementById("btn-play-from-info"),
+    btnExit: document.getElementById("btn-exit"),
+    btnReturn: document.getElementById("btn-return"),
+    btnReset: document.getElementById("btn-reset"),
+    btnMenuTop: document.getElementById("btn-menu-top"),
+    btnReplay: document.getElementById("btn-replay"),
+    btnMenuWin: document.getElementById("btn-menu-win"),
+  };
+
+  // Outer walls and floor (all strictly inside the 960x600 viewport)
+  const walls = [
+    { x: 0, y: 0, w: WIDTH, h: 28, color: COLORS.wall, label: "ceiling" },
+    { x: 0, y: 556, w: WIDTH, h: 44, color: COLORS.wall, label: "floor" },
+    { x: 0, y: 0, w: 28, h: HEIGHT, color: COLORS.wall, label: "left" },
+    { x: 932, y: 0, w: 28, h: HEIGHT, color: COLORS.wall, label: "right" },
+  ];
+
+  // Static platforms arranged cleanly across the single-screen room
+  const platforms = [
+    { x: 28, y: 456, w: 204, h: 20, color: COLORS.coral },  // Spawn ledge (bottom-left)
+    { x: 360, y: 410, w: 210, h: 20, color: COLORS.sage },  // Lower-middle stepping platform
+    { x: 720, y: 320, w: 212, h: 20, color: COLORS.amber }, // Switch platform (mid-right)
+    { x: 100, y: 230, w: 224, h: 20, color: COLORS.blue },  // Upper-left balcony
+    { x: 560, y: 155, w: 320, h: 20, color: COLORS.sage },  // Exit platform (top-right)
+  ];
+
+  // Moving paper elevators with clear vertical guide rails
+  const elevators = [
+    {
+      x: 256,
+      y: 456,
+      w: 84,
+      h: 18,
+      minY: 230,
+      maxY: 456,
+      speed: 78,
+      dir: -1,
+      dy: 0,
+      tabColor: COLORS.blue,
+    },
+    {
+      x: 604,
+      y: 410,
+      w: 86,
+      h: 18,
+      minY: 155,
+      maxY: 410,
+      speed: 88,
+      dir: -1,
+      dy: 0,
+      tabColor: COLORS.coral,
+    },
+  ];
+
+  // Puzzle switch (on Platform C) & exit door (on Platform E)
+  const puzzleSwitch = { x: 800, y: 306, w: 48, h: 14, pressed: false };
+  const exitDoor = { x: 800, y: 85, w: 50, h: 70 };
+
+  const player = {
+    x: 92,
+    y: 418,
+    w: 28,
+    h: 34,
+    vx: 0,
+    vy: 0,
+    grounded: false,
+    facing: 1,
+    activeElevator: null,
+  };
+
+  let mode = "menu"; // "menu" | "playing" | "instructions" | "win" | "exit"
+  let lastTime = 0;
+  const keys = new Set();
+
+  function setOverlay(active) {
+    ui.overlayMenu.classList.toggle("hidden", active !== "menu");
+    ui.overlayInstructions.classList.toggle("hidden", active !== "instructions");
+    ui.overlayWin.classList.toggle("hidden", active !== "win");
+    ui.overlayExit.classList.toggle("hidden", active !== "exit");
+  }
+
+  function updateHUD() {
+    if (puzzleSwitch.pressed) {
+      ui.door.textContent = "DOOR: UNLOCKED";
+      ui.door.classList.add("open");
+      ui.hint.textContent = "Head up to the top-right door to escape!";
+    } else {
+      ui.door.textContent = "DOOR: LOCKED";
+      ui.door.classList.remove("open");
+      ui.hint.textContent = "Step on the golden switch to unlock the door";
+    }
+  }
+
+  function resetRoom() {
+    player.x = 92;
+    player.y = 418;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = false;
+    player.facing = 1;
+    player.activeElevator = null;
+    puzzleSwitch.pressed = false;
+    elevators[0].y = 456;
+    elevators[0].dir = -1;
+    elevators[1].y = 410;
+    elevators[1].dir = -1;
+    updateHUD();
+  }
+
+  function startGame() {
+    resetRoom();
+    mode = "playing";
+    setOverlay(null);
+    lastTime = performance.now();
+  }
+
+  function showMenu() {
+    mode = "menu";
+    setOverlay("menu");
+  }
+
+  function exitGame() {
+    mode = "exit";
+    setOverlay("exit");
+    try {
+      window.close();
+    } catch (_) {
+      // Fallback handled by exit overlay
+    }
+  }
+
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function update(dt) {
+    // Move paper elevators smoothly even in menu preview so room feels alive
+    for (let i = 0; i < elevators.length; i++) {
+      const el = elevators[i];
+      const prevY = el.y;
+      el.y += el.dir * el.speed * dt;
+      if (el.y <= el.minY) {
+        el.y = el.minY;
+        el.dir = 1;
+      } else if (el.y >= el.maxY) {
+        el.y = el.maxY;
+        el.dir = -1;
+      }
+      el.dy = el.y - prevY;
+    }
+
+    if (mode !== "playing") return;
+
+    // Carry player along with the elevator they stand on
+    if (player.activeElevator) {
+      player.y += player.activeElevator.dy;
+    }
+
+    // Horizontal input
+    let moveX = 0;
+    if (keys.has("KeyA") || keys.has("ArrowLeft")) moveX -= 1;
+    if (keys.has("KeyD") || keys.has("ArrowRight")) moveX += 1;
+    player.vx = moveX * MOVE_SPEED;
+    if (moveX !== 0) player.facing = moveX;
+
+    // Jump
+    if ((keys.has("KeyW") || keys.has("ArrowUp") || keys.has("Space")) && player.grounded) {
+      player.vy = JUMP_FORCE;
+      player.grounded = false;
+      player.activeElevator = null;
+    }
+
+    // Gravity
+    player.vy = Math.min(820, player.vy + GRAVITY * dt);
+
+    const solids = walls.concat(platforms);
+
+    // Move horizontally & resolve walls/platforms
+    player.x += player.vx * dt;
+    for (let i = 0; i < solids.length; i++) {
+      const s = solids[i];
+      if (rectsOverlap(player, s)) {
+        if (player.vx > 0) player.x = s.x - player.w;
+        else if (player.vx < 0) player.x = s.x + s.w;
+      }
+    }
+
+    // Move vertically & resolve floors/platforms/elevators
+    const prevBottom = player.y + player.h;
+    player.y += player.vy * dt;
+    player.grounded = false;
+    player.activeElevator = null;
+
+    for (let i = 0; i < solids.length; i++) {
+      const s = solids[i];
+      if (rectsOverlap(player, s)) {
+        if (player.vy > 0) {
+          player.y = s.y - player.h;
+          player.vy = 0;
+          player.grounded = true;
+        } else if (player.vy < 0) {
+          player.y = s.y + s.h;
+          player.vy = 0;
+        }
+      }
+    }
+
+    // One-way top landing for paper elevators
+    for (let i = 0; i < elevators.length; i++) {
+      const el = elevators[i];
+      const withinX = player.x + player.w > el.x + 2 && player.x < el.x + el.w - 2;
+      if (player.vy >= 0 && withinX && prevBottom <= el.y + 12 && player.y + player.h >= el.y) {
+        player.y = el.y - player.h;
+        player.vy = 0;
+        player.grounded = true;
+        player.activeElevator = el;
+      }
+    }
+
+    // Check golden switch
+    if (!puzzleSwitch.pressed && rectsOverlap(player, puzzleSwitch)) {
+      puzzleSwitch.pressed = true;
+      updateHUD();
+    }
+
+    // Check exit door
+    if (puzzleSwitch.pressed && rectsOverlap(player, exitDoor)) {
+      mode = "win";
+      setOverlay("win");
+    }
+  }
+
+  function drawRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawRoomBackground() {
+    ctx.fillStyle = COLORS.roomBg;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Light graph-paper grid
+    ctx.strokeStyle = COLORS.gridLine;
+    ctx.lineWidth = 1;
+    for (let x = 28; x < WIDTH - 28; x += 32) {
+      ctx.beginPath();
+      ctx.moveTo(x, 28);
+      ctx.lineTo(x, HEIGHT - 44);
+      ctx.stroke();
+    }
+    for (let y = 28; y < HEIGHT - 44; y += 32) {
+      ctx.beginPath();
+      ctx.moveTo(28, y);
+      ctx.lineTo(WIDTH - 28, y);
+      ctx.stroke();
+    }
+
+    // Decorative dashed cable connecting switch to exit door
+    ctx.save();
+    ctx.setLineDash([7, 7]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = puzzleSwitch.pressed ? COLORS.doorOpen : "rgba(61, 64, 91, 0.18)";
+    ctx.beginPath();
+    ctx.moveTo(puzzleSwitch.x + puzzleSwitch.w / 2, puzzleSwitch.y + 6);
+    ctx.lineTo(902, puzzleSwitch.y + 6);
+    ctx.lineTo(902, exitDoor.y + exitDoor.h / 2);
+    ctx.lineTo(exitDoor.x + exitDoor.w, exitDoor.y + exitDoor.h / 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawWalls() {
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i];
+      ctx.fillStyle = w.color;
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+    }
+    // Crisp floor highlight strip
+    ctx.fillStyle = COLORS.floorTop;
+    ctx.fillRect(28, 556, WIDTH - 56, 7);
+  }
+
+  function drawPlatforms() {
+    for (let i = 0; i < platforms.length; i++) {
+      const p = platforms[i];
+      // Soft paper shadow
+      ctx.fillStyle = COLORS.shadow;
+      drawRoundedRect(p.x + 5, p.y + 6, p.w, p.h, 6);
+      ctx.fill();
+
+      // Platform body
+      ctx.fillStyle = p.color;
+      ctx.strokeStyle = COLORS.wall;
+      ctx.lineWidth = 2.5;
+      drawRoundedRect(p.x, p.y, p.w, p.h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Top highlight fold
+      ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+      ctx.fillRect(p.x + 8, p.y + 3, p.w - 16, 4);
+    }
+  }
+
+  function drawElevators() {
+    for (let i = 0; i < elevators.length; i++) {
+      const el = elevators[i];
+      const cx = el.x + el.w / 2;
+
+      // Vertical dashed guide rail
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = "rgba(61, 64, 91, 0.28)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, el.minY + el.h / 2);
+      ctx.lineTo(cx, el.maxY + el.h / 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Track endpoints
+      ctx.fillStyle = el.tabColor;
+      ctx.beginPath();
+      ctx.arc(cx, el.minY + el.h / 2, 4, 0, Math.PI * 2);
+      ctx.arc(cx, el.maxY + el.h / 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soft drop shadow
+      ctx.fillStyle = COLORS.shadow;
+      drawRoundedRect(el.x + 4, el.y + 5, el.w, el.h, 4);
+      ctx.fill();
+
+      // Folded paper elevator body
+      ctx.fillStyle = COLORS.paper;
+      ctx.strokeStyle = COLORS.wall;
+      ctx.lineWidth = 2;
+      drawRoundedRect(el.x, el.y, el.w, el.h, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Center crease line & side color tabs
+      ctx.strokeStyle = COLORS.paperFold;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(el.x + 12, el.y + el.h / 2);
+      ctx.lineTo(el.x + el.w - 12, el.y + el.h / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = el.tabColor;
+      ctx.fillRect(el.x + 2, el.y + 3, 7, el.h - 6);
+      ctx.fillRect(el.x + el.w - 9, el.y + 3, 7, el.h - 6);
+    }
+  }
+
+  function drawSwitchAndDoor() {
+    // Golden switch
+    const swH = puzzleSwitch.pressed ? 6 : puzzleSwitch.h;
+    const swY = puzzleSwitch.pressed ? puzzleSwitch.y + 8 : puzzleSwitch.y;
+    ctx.fillStyle = puzzleSwitch.pressed ? COLORS.doorOpen : "#f4b942";
+    ctx.strokeStyle = COLORS.wall;
+    ctx.lineWidth = 2;
+    drawRoundedRect(puzzleSwitch.x, swY, puzzleSwitch.w, swH, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Base plate under switch
+    ctx.fillStyle = COLORS.wall;
+    ctx.fillRect(puzzleSwitch.x - 4, puzzleSwitch.y + puzzleSwitch.h - 2, puzzleSwitch.w + 8, 4);
+
+    // Exit Door
+    ctx.fillStyle = COLORS.shadow;
+    drawRoundedRect(exitDoor.x + 5, exitDoor.y + 5, exitDoor.w, exitDoor.h, 8);
+    ctx.fill();
+
+    ctx.fillStyle = puzzleSwitch.pressed ? COLORS.doorOpen : COLORS.doorLocked;
+    ctx.strokeStyle = COLORS.wall;
+    ctx.lineWidth = 2.5;
+    drawRoundedRect(exitDoor.x, exitDoor.y, exitDoor.w, exitDoor.h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Door inner panel
+    ctx.fillStyle = puzzleSwitch.pressed ? "#e6f7f4" : "rgba(255,255,255,0.22)";
+    drawRoundedRect(exitDoor.x + 8, exitDoor.y + 10, exitDoor.w - 16, exitDoor.h - 18, 4);
+    ctx.fill();
+
+    // Door knob
+    ctx.fillStyle = COLORS.wall;
+    ctx.beginPath();
+    ctx.arc(exitDoor.x + exitDoor.w - 14, exitDoor.y + exitDoor.h / 2 + 4, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawPlayer() {
+    // Grounded soft shadow
+    ctx.fillStyle = COLORS.shadow;
+    drawRoundedRect(player.x + 3, player.y + 4, player.w, player.h, 6);
+    ctx.fill();
+
+    // Cute folded-paper character
+    ctx.fillStyle = COLORS.paper;
+    ctx.strokeStyle = COLORS.wall;
+    ctx.lineWidth = 2.5;
+    drawRoundedRect(player.x, player.y, player.w, player.h, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Folded corner accent
+    ctx.fillStyle = COLORS.coral;
+    ctx.beginPath();
+    ctx.moveTo(player.x + player.w - 10, player.y);
+    ctx.lineTo(player.x + player.w, player.y);
+    ctx.lineTo(player.x + player.w, player.y + 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eyes facing movement direction
+    const eyeOffset = player.facing > 0 ? 3 : -3;
+    ctx.fillStyle = COLORS.wall;
+    ctx.beginPath();
+    ctx.arc(player.x + 10 + eyeOffset, player.y + 14, 2.6, 0, Math.PI * 2);
+    ctx.arc(player.x + 18 + eyeOffset, player.y + 14, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function render() {
+    drawRoomBackground();
+    drawElevators();
+    drawPlatforms();
+    drawSwitchAndDoor();
+    drawWalls();
+    drawPlayer();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+    lastTime = now;
+    update(dt);
+    render();
+    window.requestAnimationFrame(loop);
+  }
+
+  window.addEventListener("keydown", function (event) {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(event.code)) {
+      event.preventDefault();
+    }
+    keys.add(event.code);
+
+    if (event.code === "KeyR" && mode === "playing") {
+      resetRoom();
+    } else if (event.code === "Escape") {
+      if (mode === "instructions" || mode === "exit" || mode === "playing" || mode === "win") {
+        showMenu();
+      }
+    }
+  });
+
+  window.addEventListener("keyup", function (event) {
+    keys.delete(event.code);
+  });
+
+  ui.btnPlay.addEventListener("click", startGame);
+  ui.btnInstructions.addEventListener("click", function () {
+    mode = "instructions";
+    setOverlay("instructions");
+  });
+  ui.btnBack.addEventListener("click", showMenu);
+  ui.btnPlayFromInfo.addEventListener("click", startGame);
+  ui.btnExit.addEventListener("click", exitGame);
+  ui.btnReturn.addEventListener("click", showMenu);
+  ui.btnReset.addEventListener("click", function () {
+    if (mode === "playing" || mode === "win") {
+      startGame();
+    }
+  });
+  ui.btnMenuTop.addEventListener("click", showMenu);
+  ui.btnReplay.addEventListener("click", startGame);
+  ui.btnMenuWin.addEventListener("click", showMenu);
+
+  updateHUD();
+  lastTime = performance.now();
+  window.requestAnimationFrame(loop);
+})();
