@@ -26,10 +26,13 @@
 
   const ui = {
     door: document.getElementById("hud-door"),
+    cargoFill: document.getElementById("hud-cargo-fill"),
+    cargoPct: document.getElementById("hud-cargo-pct"),
     hint: document.getElementById("hud-hint"),
     overlayMenu: document.getElementById("overlay-menu"),
     overlayInstructions: document.getElementById("overlay-instructions"),
     overlayWin: document.getElementById("overlay-win"),
+    overlayBroken: document.getElementById("overlay-broken"),
     overlayExit: document.getElementById("overlay-exit"),
     btnPlay: document.getElementById("btn-play"),
     btnInstructions: document.getElementById("btn-instructions"),
@@ -41,6 +44,8 @@
     btnMenuTop: document.getElementById("btn-menu-top"),
     btnReplay: document.getElementById("btn-replay"),
     btnMenuWin: document.getElementById("btn-menu-win"),
+    btnRetryBroken: document.getElementById("btn-retry-broken"),
+    btnMenuBroken: document.getElementById("btn-menu-broken"),
   };
 
   // Outer walls and floor (all strictly inside the 960x600 viewport)
@@ -105,7 +110,22 @@
     activeElevator: null,
   };
 
-  let mode = "menu"; // "menu" | "playing" | "instructions" | "win" | "exit"
+  // Fragile cargo box that Player 1 can pick up and drop with E
+  const cargo = {
+    x: 156,
+    y: 430,
+    w: 26,
+    h: 26,
+    vx: 0,
+    vy: 0,
+    maxHealth: 100,
+    health: 100,
+    carried: false,
+    activeElevator: null,
+    damageFlash: 0,
+  };
+
+  let mode = "menu"; // "menu" | "playing" | "instructions" | "win" | "broken" | "exit"
   let lastTime = 0;
   const keys = new Set();
 
@@ -113,6 +133,7 @@
     ui.overlayMenu.classList.toggle("hidden", active !== "menu");
     ui.overlayInstructions.classList.toggle("hidden", active !== "instructions");
     ui.overlayWin.classList.toggle("hidden", active !== "win");
+    ui.overlayBroken.classList.toggle("hidden", active !== "broken");
     ui.overlayExit.classList.toggle("hidden", active !== "exit");
   }
 
@@ -124,8 +145,14 @@
     } else {
       ui.door.textContent = "DOOR: LOCKED";
       ui.door.classList.remove("open");
-      ui.hint.textContent = "Step on the golden switch to unlock the door";
+      ui.hint.textContent = "Press E near the cargo to pick up / drop";
     }
+
+    const pct = Math.max(0, Math.min(100, Math.round((cargo.health / cargo.maxHealth) * 100)));
+    ui.cargoFill.style.width = pct + "%";
+    ui.cargoFill.classList.toggle("warn", pct > 35 && pct <= 65);
+    ui.cargoFill.classList.toggle("low", pct <= 35);
+    ui.cargoPct.textContent = pct + "%";
   }
 
   function resetRoom() {
@@ -136,12 +163,43 @@
     player.grounded = false;
     player.facing = 1;
     player.activeElevator = null;
+    cargo.x = 156;
+    cargo.y = 430;
+    cargo.vx = 0;
+    cargo.vy = 0;
+    cargo.health = cargo.maxHealth;
+    cargo.carried = false;
+    cargo.activeElevator = null;
+    cargo.damageFlash = 0;
     puzzleSwitch.pressed = false;
     elevators[0].y = 456;
     elevators[0].dir = -1;
     elevators[1].y = 410;
     elevators[1].dir = -1;
     updateHUD();
+  }
+
+  function toggleCargo() {
+    if (cargo.carried) {
+      // Gently drop cargo in front of Player 1
+      cargo.carried = false;
+      cargo.x = Math.max(28, Math.min(WIDTH - 28 - cargo.w, player.x + (player.facing > 0 ? player.w + 4 : -cargo.w - 4)));
+      cargo.y = player.y + player.h - cargo.h;
+      cargo.vx = player.vx * 0.25;
+      cargo.vy = Math.min(0, player.vy * 0.25);
+      return;
+    }
+
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h / 2;
+    const cx = cargo.x + cargo.w / 2;
+    const cy = cargo.y + cargo.h / 2;
+    if (Math.hypot(px - cx, py - cy) <= 56) {
+      cargo.carried = true;
+      cargo.vx = 0;
+      cargo.vy = 0;
+      cargo.activeElevator = null;
+    }
   }
 
   function startGame() {
@@ -260,10 +318,81 @@
       }
     }
 
-    // Check golden switch
-    if (!puzzleSwitch.pressed && rectsOverlap(player, puzzleSwitch)) {
+    // Check golden switch (Player 1 or dropped cargo can trigger it!)
+    if (
+      !puzzleSwitch.pressed &&
+      (rectsOverlap(player, puzzleSwitch) || (!cargo.carried && rectsOverlap(cargo, puzzleSwitch)))
+    ) {
       puzzleSwitch.pressed = true;
       updateHUD();
+    }
+
+    // Update fragile cargo
+    cargo.damageFlash = Math.max(0, cargo.damageFlash - dt);
+    if (cargo.carried) {
+      cargo.x = player.x + (player.w - cargo.w) / 2;
+      cargo.y = player.y - cargo.h - 2;
+    } else {
+      if (cargo.activeElevator) {
+        cargo.y += cargo.activeElevator.dy;
+      }
+      cargo.vx *= 0.88;
+      cargo.vy = Math.min(820, cargo.vy + GRAVITY * dt);
+
+      // Horizontal cargo collisions
+      cargo.x += cargo.vx * dt;
+      for (let i = 0; i < solids.length; i++) {
+        const s = solids[i];
+        if (rectsOverlap(cargo, s)) {
+          if (cargo.vx > 0) cargo.x = s.x - cargo.w;
+          else if (cargo.vx < 0) cargo.x = s.x + s.w;
+          cargo.vx = 0;
+        }
+      }
+
+      // Vertical cargo collisions + fall damage
+      const prevCargoBottom = cargo.y + cargo.h;
+      const impactVy = cargo.vy;
+      cargo.y += cargo.vy * dt;
+      cargo.activeElevator = null;
+      let landed = false;
+
+      for (let i = 0; i < solids.length; i++) {
+        const s = solids[i];
+        if (rectsOverlap(cargo, s)) {
+          if (cargo.vy > 0) {
+            cargo.y = s.y - cargo.h;
+            cargo.vy = 0;
+            landed = true;
+          } else if (cargo.vy < 0) {
+            cargo.y = s.y + s.h;
+            cargo.vy = 0;
+          }
+        }
+      }
+
+      for (let i = 0; i < elevators.length; i++) {
+        const el = elevators[i];
+        const withinX = cargo.x + cargo.w > el.x + 2 && cargo.x < el.x + el.w - 2;
+        if (cargo.vy >= 0 && withinX && prevCargoBottom <= el.y + 12 && cargo.y + cargo.h >= el.y) {
+          cargo.y = el.y - cargo.h;
+          cargo.vy = 0;
+          cargo.activeElevator = el;
+          landed = true;
+        }
+      }
+
+      if (landed && impactVy > 320) {
+        const dmg = Math.min(40, Math.round((impactVy - 290) / 10));
+        cargo.health = Math.max(0, cargo.health - dmg);
+        cargo.damageFlash = 0.28;
+        updateHUD();
+        if (cargo.health <= 0) {
+          mode = "broken";
+          setOverlay("broken");
+          return;
+        }
+      }
     }
 
     // Check exit door
@@ -496,12 +625,67 @@
     ctx.restore();
   }
 
+  function drawCargo() {
+    // Soft shadow
+    ctx.fillStyle = COLORS.shadow;
+    drawRoundedRect(cargo.x + 3, cargo.y + 4, cargo.w, cargo.h, 5);
+    ctx.fill();
+
+    // Box body (flashes coral on impact damage)
+    ctx.fillStyle = cargo.damageFlash > 0 ? COLORS.coral : COLORS.amber;
+    ctx.strokeStyle = COLORS.wall;
+    ctx.lineWidth = 2.2;
+    drawRoundedRect(cargo.x, cargo.y, cargo.w, cargo.h, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Fragile cross-tape / diagonal mark
+    ctx.strokeStyle = "rgba(61, 64, 91, 0.35)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cargo.x + 5, cargo.y + 5);
+    ctx.lineTo(cargo.x + cargo.w - 5, cargo.y + cargo.h - 5);
+    ctx.moveTo(cargo.x + cargo.w - 5, cargo.y + 5);
+    ctx.lineTo(cargo.x + 5, cargo.y + cargo.h - 5);
+    ctx.stroke();
+
+    // Crack line when damaged
+    if (cargo.health < 70) {
+      ctx.strokeStyle = "#9c2f1f";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cargo.x + 8, cargo.y + 2);
+      ctx.lineTo(cargo.x + 13, cargo.y + 12);
+      ctx.lineTo(cargo.x + 10, cargo.y + 20);
+      ctx.stroke();
+    }
+
+    // Small "E" pickup prompt when Player 1 is nearby and not carrying
+    if (mode === "playing" && !cargo.carried) {
+      const dist = Math.hypot(
+        player.x + player.w / 2 - (cargo.x + cargo.w / 2),
+        player.y + player.h / 2 - (cargo.y + cargo.h / 2)
+      );
+      if (dist <= 56) {
+        ctx.fillStyle = COLORS.wall;
+        drawRoundedRect(cargo.x + cargo.w / 2 - 9, cargo.y - 22, 18, 16, 4);
+        ctx.fill();
+        ctx.fillStyle = COLORS.paper;
+        ctx.font = "800 10px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("E", cargo.x + cargo.w / 2, cargo.y - 13.5);
+      }
+    }
+  }
+
   function render() {
     drawRoomBackground();
     drawElevators();
     drawPlatforms();
     drawSwitchAndDoor();
     drawWalls();
+    drawCargo();
     drawPlayer();
   }
 
@@ -519,10 +703,12 @@
     }
     keys.add(event.code);
 
-    if (event.code === "KeyR" && mode === "playing") {
+    if (event.code === "KeyE" && mode === "playing") {
+      toggleCargo();
+    } else if (event.code === "KeyR" && mode === "playing") {
       resetRoom();
     } else if (event.code === "Escape") {
-      if (mode === "instructions" || mode === "exit" || mode === "playing" || mode === "win") {
+      if (mode === "instructions" || mode === "exit" || mode === "playing" || mode === "win" || mode === "broken") {
         showMenu();
       }
     }
@@ -549,6 +735,8 @@
   ui.btnMenuTop.addEventListener("click", showMenu);
   ui.btnReplay.addEventListener("click", startGame);
   ui.btnMenuWin.addEventListener("click", showMenu);
+  ui.btnRetryBroken.addEventListener("click", startGame);
+  ui.btnMenuBroken.addEventListener("click", showMenu);
 
   updateHUD();
   lastTime = performance.now();

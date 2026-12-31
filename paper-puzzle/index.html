@@ -12,7 +12,13 @@
       <div class="hud-group">
         <span class="hud-title">PAPER LIFT</span>
         <span class="status-pill" id="hud-door">DOOR: LOCKED</span>
-        <span class="status-pill subtle" id="hud-room">ROOM 01</span>
+        <div class="cargo-hud" aria-label="Cargo health">
+          <span class="cargo-label">CARGO</span>
+          <div class="cargo-bar">
+            <div class="cargo-fill" id="hud-cargo-fill"></div>
+          </div>
+          <span class="cargo-pct" id="hud-cargo-pct">100%</span>
+        </div>
       </div>
       <div class="hud-group">
         <button type="button" class="icon-btn" id="btn-reset">RESET (R)</button>
@@ -41,6 +47,7 @@
         <div class="controls-grid">
           <div><kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> Move</div>
           <div><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> Jump</div>
+          <div><kbd>E</kbd> Pick Up / Drop Cargo</div>
           <div><kbd>R</kbd> Reset Room</div>
           <div><kbd>Esc</kbd> Main Menu</div>
         </div>
@@ -60,6 +67,16 @@
         </div>
       </section>
 
+      <!-- Cargo Broken Overlay -->
+      <section class="overlay hidden" id="overlay-broken" aria-live="polite">
+        <h2 class="title small">CARGO BROKEN</h2>
+        <p class="subtitle">The fragile cargo shattered from a hard fall. Try dropping it gently or carrying it on the paper elevators!</p>
+        <div class="btn-row">
+          <button type="button" class="primary-btn" id="btn-retry-broken">TRY AGAIN</button>
+          <button type="button" class="secondary-btn" id="btn-menu-broken">MAIN MENU</button>
+        </div>
+      </section>
+
       <!-- Exit Overlay -->
       <section class="overlay hidden" id="overlay-exit" aria-live="polite">
         <h2 class="title small">THANKS FOR PLAYING</h2>
@@ -69,7 +86,7 @@
     </main>
 
     <footer class="footer-bar">
-      <span>Move: A/D or Arrows &nbsp;•&nbsp; Jump: W / Up / Space</span>
+      <span>Move: A/D or Arrows &nbsp;•&nbsp; Jump: W/Up/Space &nbsp;•&nbsp; Cargo: E (Pick Up / Drop)</span>
       <span id="hud-hint">Step on the golden switch to unlock the door</span>
     </footer>
   </div>
