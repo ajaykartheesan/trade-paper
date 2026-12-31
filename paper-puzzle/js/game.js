@@ -471,7 +471,7 @@
   }
 
   function resetRoom() {
-    elevatorEnergy = currentLevel === 4 ? 80 : MAX_ELEVATOR_ENERGY;
+    elevatorEnergy = MAX_ELEVATOR_ENERGY;
     score = 0;
     scoredPickup = false;
     scoredRuleSwap = false;
@@ -505,7 +505,7 @@
   }
 
   function tryActivateElevator(el) {
-    const cost = currentLevel === 1 ? 5 : currentLevel === 3 ? 12 : 15;
+    const cost = 5;
     if (elevatorEnergy < cost) {
       elevatorEnergy = 0;
       updateHUD();
@@ -758,8 +758,8 @@
         }
       }
 
-      if (landed && impactVy > 320) {
-        const dmg = Math.min(40, Math.round((impactVy - 290) / 10));
+      if (landed && impactVy > 560) {
+        const dmg = 5;
         cargo.health = Math.max(0, cargo.health - dmg);
         cargo.damageFlash = 0.28;
         updateHUD();
@@ -771,12 +771,13 @@
       }
     }
 
-    // Move obstacles continuously in fixed patrol patterns
+    // Make obstacles very gentle and slow across all levels
     hitCooldown = Math.max(0, hitCooldown - dt);
     for (let i = 0; i < obstacles.length; i++) {
       const ob = obstacles[i];
+      const gentleSpeed = ob.speed * 0.35;
       if (ob.axis === "x") {
-        ob.x += ob.dir * ob.speed * dt;
+        ob.x += ob.dir * gentleSpeed * dt;
         if (ob.x <= ob.min) {
           ob.x = ob.min;
           ob.dir = 1;
