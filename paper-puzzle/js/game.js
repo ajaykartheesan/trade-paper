@@ -65,7 +65,7 @@
     { x: 560, y: 155, w: 320, h: 20, color: COLORS.sage },  // Exit platform (top-right)
   ];
 
-  // Moving paper elevators with clear vertical guide rails
+  // Interactive paper elevators controlled with E (moves smoothly between stops)
   const elevators = [
     {
       x: 256,
@@ -74,9 +74,10 @@
       h: 18,
       minY: 230,
       maxY: 456,
-      speed: 78,
-      dir: -1,
+      targetY: 456,
+      speed: 120,
       dy: 0,
+      moving: false,
       tabColor: COLORS.blue,
     },
     {
@@ -86,9 +87,10 @@
       h: 18,
       minY: 155,
       maxY: 410,
-      speed: 88,
-      dir: -1,
+      targetY: 410,
+      speed: 130,
       dy: 0,
+      moving: false,
       tabColor: COLORS.coral,
     },
   ];
@@ -173,15 +175,40 @@
     cargo.damageFlash = 0;
     puzzleSwitch.pressed = false;
     elevators[0].y = 456;
-    elevators[0].dir = -1;
+    elevators[0].targetY = 456;
+    elevators[0].moving = false;
+    elevators[0].dy = 0;
     elevators[1].y = 410;
-    elevators[1].dir = -1;
+    elevators[1].targetY = 410;
+    elevators[1].moving = false;
+    elevators[1].dy = 0;
     updateHUD();
   }
 
-  function toggleCargo() {
+  function findNearbyElevator() {
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h / 2;
+    for (let i = 0; i < elevators.length; i++) {
+      const el = elevators[i];
+      if (player.activeElevator === el) return el;
+      const cx = el.x + el.w / 2;
+      const cy = el.y + el.h / 2;
+      if (Math.hypot(px - cx, py - cy) <= 78) return el;
+    }
+    return null;
+  }
+
+  function interact() {
+    // 1. If Player 1 is on or right next to an elevator, toggle it between top & bottom stops
+    const el = findNearbyElevator();
+    if (el && (player.activeElevator === el || cargo.carried)) {
+      el.targetY = Math.abs(el.y - el.minY) < 12 ? el.maxY : el.minY;
+      el.moving = true;
+      return;
+    }
+
+    // 2. Otherwise pick up or drop the fragile cargo if nearby
     if (cargo.carried) {
-      // Gently drop cargo in front of Player 1
       cargo.carried = false;
       cargo.x = Math.max(28, Math.min(WIDTH - 28 - cargo.w, player.x + (player.facing > 0 ? player.w + 4 : -cargo.w - 4)));
       cargo.y = player.y + player.h - cargo.h;
@@ -199,6 +226,13 @@
       cargo.vx = 0;
       cargo.vy = 0;
       cargo.activeElevator = null;
+      return;
+    }
+
+    // 3. Fallback: operate nearby elevator even if not standing on it
+    if (el) {
+      el.targetY = Math.abs(el.y - el.minY) < 12 ? el.maxY : el.minY;
+      el.moving = true;
     }
   }
 
@@ -229,17 +263,17 @@
   }
 
   function update(dt) {
-    // Move paper elevators smoothly even in menu preview so room feels alive
+    // Move paper elevators smoothly toward their target stop
     for (let i = 0; i < elevators.length; i++) {
       const el = elevators[i];
       const prevY = el.y;
-      el.y += el.dir * el.speed * dt;
-      if (el.y <= el.minY) {
-        el.y = el.minY;
-        el.dir = 1;
-      } else if (el.y >= el.maxY) {
-        el.y = el.maxY;
-        el.dir = -1;
+      const diff = el.targetY - el.y;
+      if (Math.abs(diff) <= el.speed * dt) {
+        el.y = el.targetY;
+        el.moving = false;
+      } else {
+        el.y += Math.sign(diff) * el.speed * dt;
+        el.moving = true;
       }
       el.dy = el.y - prevY;
     }
@@ -374,7 +408,7 @@
       for (let i = 0; i < elevators.length; i++) {
         const el = elevators[i];
         const withinX = cargo.x + cargo.w > el.x + 2 && cargo.x < el.x + el.w - 2;
-        if (cargo.vy >= 0 && withinX && prevCargoBottom <= el.y + 12 && cargo.y + cargo.h >= el.y) {
+        if (cargo.vy >= 0 && withinX && prevCargoBottom <= el.y + el.h && cargo.y + cargo.h >= el.y) {
           cargo.y = el.y - cargo.h;
           cargo.vy = 0;
           cargo.activeElevator = el;
@@ -704,7 +738,7 @@
     keys.add(event.code);
 
     if (event.code === "KeyE" && mode === "playing") {
-      toggleCargo();
+      interact();
     } else if (event.code === "KeyR" && mode === "playing") {
       resetRoom();
     } else if (event.code === "Escape") {
