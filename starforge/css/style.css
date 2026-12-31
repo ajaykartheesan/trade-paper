@@ -206,13 +206,40 @@ kbd {
   color: var(--accent);
 }
 
+.menu-badge {
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  background: rgba(255, 209, 102, 0.1);
+  border: 1px solid rgba(255, 209, 102, 0.28);
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(260px, 80%);
+  margin-top: 6px;
+}
+
+.menu-btn {
+  width: 100%;
+  text-align: center;
+}
+
 .btn-row {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
 }
 
 .primary-btn,
-.secondary-btn {
+.secondary-btn,
+.ghost-btn {
   padding: 12px 30px;
   border-radius: 999px;
   font-size: 14px;
@@ -220,7 +247,7 @@ kbd {
   letter-spacing: 0.12em;
   cursor: pointer;
   border: none;
-  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
 .primary-btn {
@@ -241,7 +268,22 @@ kbd {
 }
 
 .secondary-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.15);
+  border-color: var(--accent);
+}
+
+.ghost-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ghost-btn:hover {
+  transform: translateY(-1px);
+  color: var(--danger);
+  border-color: rgba(255, 79, 121, 0.55);
+  background: rgba(255, 79, 121, 0.1);
 }
 
 .summary-stats {

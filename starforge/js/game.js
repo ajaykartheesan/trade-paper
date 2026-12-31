@@ -16,15 +16,25 @@ window.Starforge = window.Starforge || {};
     multiplier: document.getElementById("hud-multiplier"),
     dash: document.getElementById("hud-dash"),
     overlayStart: document.getElementById("overlay-start"),
+    overlayInstructions: document.getElementById("overlay-instructions"),
+    overlayExit: document.getElementById("overlay-exit"),
     overlayPause: document.getElementById("overlay-pause"),
     overlayGameOver: document.getElementById("overlay-gameover"),
+    menuBest: document.getElementById("menu-best"),
     finalScore: document.getElementById("final-score"),
     finalBest: document.getElementById("final-best"),
     finalWave: document.getElementById("final-wave"),
     btnStart: document.getElementById("btn-start"),
+    btnInstructions: document.getElementById("btn-instructions"),
+    btnInstructionsBack: document.getElementById("btn-instructions-back"),
+    btnInstructionsPlay: document.getElementById("btn-instructions-play"),
+    btnExit: document.getElementById("btn-exit"),
+    btnExitReturn: document.getElementById("btn-exit-return"),
     btnResume: document.getElementById("btn-resume"),
     btnRestartPause: document.getElementById("btn-restart-pause"),
+    btnMenuPause: document.getElementById("btn-menu-pause"),
     btnRestart: document.getElementById("btn-restart"),
+    btnMenuGameOver: document.getElementById("btn-menu-gameover"),
     btnMute: document.getElementById("btn-mute"),
     btnPause: document.getElementById("btn-pause"),
   };
@@ -79,13 +89,43 @@ window.Starforge = window.Starforge || {};
 
   function setOverlay(active) {
     ui.overlayStart.classList.toggle("hidden", active !== "start");
+    ui.overlayInstructions.classList.toggle("hidden", active !== "instructions");
+    ui.overlayExit.classList.toggle("hidden", active !== "exit");
     ui.overlayPause.classList.toggle("hidden", active !== "pause");
     ui.overlayGameOver.classList.toggle("hidden", active !== "gameover");
+  }
+
+  function showMainMenu() {
+    state.mode = "menu";
+    bullets = [];
+    enemies = [];
+    shards = [];
+    particles = [];
+    player.reset();
+    ui.menuBest.textContent = state.best.toLocaleString();
+    setOverlay("start");
+    updateHUD();
+  }
+
+  function showInstructions() {
+    state.mode = "instructions";
+    setOverlay("instructions");
+  }
+
+  function exitGame() {
+    state.mode = "exit";
+    setOverlay("exit");
+    try {
+      window.close();
+    } catch (_) {
+      // Browsers may block closing tabs not opened by script; exit screen handles this gracefully
+    }
   }
 
   function updateHUD() {
     ui.score.textContent = state.score.toLocaleString();
     ui.best.textContent = state.best.toLocaleString();
+    ui.menuBest.textContent = state.best.toLocaleString();
     ui.wave.textContent = String(state.wave);
     ui.multiplier.textContent = "MULTIPLIER: x" + state.multiplier;
 
@@ -403,6 +443,12 @@ window.Starforge = window.Starforge || {};
 
     if (event.code === "KeyP" && (state.mode === "playing" || state.mode === "paused")) {
       togglePause();
+    } else if (event.code === "Escape") {
+      if (state.mode === "instructions" || state.mode === "exit") {
+        showMainMenu();
+      } else if (state.mode === "playing" || state.mode === "paused") {
+        togglePause();
+      }
     } else if (
       (event.code === "ShiftLeft" || event.code === "ShiftRight") &&
       state.mode === "playing"
@@ -430,9 +476,16 @@ window.Starforge = window.Starforge || {};
   });
 
   ui.btnStart.addEventListener("click", startGame);
+  ui.btnInstructions.addEventListener("click", showInstructions);
+  ui.btnInstructionsBack.addEventListener("click", showMainMenu);
+  ui.btnInstructionsPlay.addEventListener("click", startGame);
+  ui.btnExit.addEventListener("click", exitGame);
+  ui.btnExitReturn.addEventListener("click", showMainMenu);
   ui.btnResume.addEventListener("click", togglePause);
   ui.btnRestartPause.addEventListener("click", startGame);
+  ui.btnMenuPause.addEventListener("click", showMainMenu);
   ui.btnRestart.addEventListener("click", startGame);
+  ui.btnMenuGameOver.addEventListener("click", showMainMenu);
   ui.btnPause.addEventListener("click", togglePause);
   ui.btnMute.addEventListener("click", function () {
     sound.unlock();

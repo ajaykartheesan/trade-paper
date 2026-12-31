@@ -43,17 +43,41 @@
     <main class="canvas-wrap">
       <canvas id="game-canvas" width="960" height="600"></canvas>
 
-      <!-- Start Overlay -->
+      <!-- Main Menu Overlay -->
       <section class="overlay" id="overlay-start" aria-live="polite">
+        <div class="menu-badge">BEST SCORE: <span id="menu-best">0</span></div>
         <h1 class="title">STARFORGE</h1>
-        <p class="subtitle">Pilot your interceptor through endless drone waves. Collect energy shards to boost your multiplier and restore shields.</p>
+        <p class="subtitle">Defend the sector against endless drone waves.</p>
+        <div class="menu-actions">
+          <button type="button" class="primary-btn menu-btn" id="btn-start">PLAY</button>
+          <button type="button" class="secondary-btn menu-btn" id="btn-instructions">INSTRUCTIONS</button>
+          <button type="button" class="ghost-btn menu-btn" id="btn-exit">EXIT</button>
+        </div>
+      </section>
+
+      <!-- Instructions Overlay -->
+      <section class="overlay hidden" id="overlay-instructions" aria-live="polite">
+        <h2 class="title small">INSTRUCTIONS</h2>
+        <p class="subtitle">Destroy incoming drones, collect golden shards to boost your multiplier and restore shield energy, and survive as many waves as possible.</p>
         <div class="controls-grid">
-          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
-          <div><kbd>Mouse</kbd> Aim &amp; <kbd>Click</kbd> / <kbd>Space</kbd> Fire</div>
+          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move ship</div>
+          <div><kbd>Mouse</kbd> Aim direction</div>
+          <div><kbd>Click</kbd> / <kbd>Space</kbd> Fire blaster</div>
           <div><kbd>Shift</kbd> Dash (brief invulnerability)</div>
           <div><kbd>P</kbd> Pause / Resume</div>
+          <div><kbd>Esc</kbd> Back / Pause</div>
         </div>
-        <button type="button" class="primary-btn" id="btn-start">PLAY GAME</button>
+        <div class="btn-row">
+          <button type="button" class="secondary-btn" id="btn-instructions-back">BACK</button>
+          <button type="button" class="primary-btn" id="btn-instructions-play">PLAY NOW</button>
+        </div>
+      </section>
+
+      <!-- Exit Overlay -->
+      <section class="overlay hidden" id="overlay-exit" aria-live="polite">
+        <h2 class="title small">THANKS FOR PLAYING</h2>
+        <p class="subtitle">Your best score is saved locally. You may safely close this browser tab, or return to the main menu anytime.</p>
+        <button type="button" class="primary-btn" id="btn-exit-return">RETURN TO MENU</button>
       </section>
 
       <!-- Pause Overlay -->
@@ -63,6 +87,7 @@
         <div class="btn-row">
           <button type="button" class="primary-btn" id="btn-resume">RESUME</button>
           <button type="button" class="secondary-btn" id="btn-restart-pause">RESTART</button>
+          <button type="button" class="ghost-btn" id="btn-menu-pause">MENU</button>
         </div>
       </section>
 
@@ -83,7 +108,10 @@
             <span class="hud-value" id="final-wave">1</span>
           </div>
         </div>
-        <button type="button" class="primary-btn" id="btn-restart">PLAY AGAIN</button>
+        <div class="btn-row">
+          <button type="button" class="primary-btn" id="btn-restart">PLAY AGAIN</button>
+          <button type="button" class="secondary-btn" id="btn-menu-gameover">MAIN MENU</button>
+        </div>
       </section>
     </main>
 
