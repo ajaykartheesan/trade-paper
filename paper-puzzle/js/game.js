@@ -102,6 +102,9 @@
     },
   ];
 
+  // Moving hazard obstacles with fixed patrol patterns (horizontal / vertical)
+  const obstacles = [];
+  let hitCooldown = 0;
   // Puzzle switch (on Platform C) & exit door (on Platform E)
   const puzzleSwitch = { x: 800, y: 306, w: 48, h: 14, pressed: false };
   const exitDoor = { x: 800, y: 85, w: 50, h: 70 };
@@ -281,6 +284,13 @@
       player.y = 434;
       cargo.x = 152;
       cargo.y = 444;
+      obstacles.splice(
+        0,
+        obstacles.length,
+        { x: 400, y: 444, w: 26, h: 26, axis: "x", min: 388, max: 568, speed: 95, dir: 1 },
+        { x: 590, y: 290, w: 26, h: 26, axis: "x", min: 568, max: 790, speed: 110, dir: -1 },
+        { x: 350, y: 134, w: 26, h: 26, axis: "x", min: 270, max: 580, speed: 105, dir: 1 }
+      );
     } else if (lvl === 2) {
       platforms.splice(
         0,
@@ -305,6 +315,12 @@
       player.y = 418;
       cargo.x = 172;
       cargo.y = 430;
+      obstacles.splice(
+        0,
+        obstacles.length,
+        { x: 380, y: 362, w: 26, h: 26, axis: "x", min: 348, max: 520, speed: 90, dir: 1 },
+        { x: 640, y: 127, w: 26, h: 26, axis: "x", min: 568, max: 740, speed: 100, dir: -1 }
+      );
     } else {
       platforms.splice(
         0,
@@ -329,6 +345,11 @@
       player.y = 418;
       cargo.x = 156;
       cargo.y = 430;
+      obstacles.splice(
+        0,
+        obstacles.length,
+        { x: 420, y: 382, w: 26, h: 26, axis: "x", min: 368, max: 538, speed: 85, dir: 1 }
+      );
     }
   }
 
@@ -639,6 +660,58 @@
       }
     }
 
+    // Move obstacles continuously in fixed patrol patterns
+    hitCooldown = Math.max(0, hitCooldown - dt);
+    for (let i = 0; i < obstacles.length; i++) {
+      const ob = obstacles[i];
+      if (ob.axis === "x") {
+        ob.x += ob.dir * ob.speed * dt;
+        if (ob.x <= ob.min) {
+          ob.x = ob.min;
+          ob.dir = 1;
+        } else if (ob.x >= ob.max) {
+          ob.x = ob.max;
+          ob.dir = -1;
+        }
+      } else {
+        ob.y += ob.dir * ob.speed * dt;
+        if (ob.y <= ob.min) {
+          ob.y = ob.min;
+          ob.dir = 1;
+        } else if (ob.y >= ob.max) {
+          ob.y = ob.max;
+          ob.dir = -1;
+        }
+      }
+    }
+
+    // Check obstacle collisions with Player 1 and cargo
+    if (hitCooldown <= 0) {
+      for (let i = 0; i < obstacles.length; i++) {
+        const ob = obstacles[i];
+        const hitPlayer = rectsOverlap(player, ob);
+        const hitCargo = rectsOverlap(cargo, ob);
+        if (hitPlayer || hitCargo) {
+          hitCooldown = 0.75;
+          if (hitPlayer) {
+            player.vy = -260;
+            player.vx = ob.dir * 210;
+          }
+          if (hitCargo || cargo.carried) {
+            cargo.health = Math.max(0, cargo.health - 25);
+            cargo.damageFlash = 0.35;
+            updateHUD();
+            if (cargo.health <= 0) {
+              mode = "broken";
+              setOverlay("broken");
+              return;
+            }
+          }
+          break;
+        }
+      }
+    }
+
     // Check exit door (victory condition: unlocked door reached -> 100/100 target score)
     if (puzzleSwitch.pressed && rectsOverlap(player, exitDoor)) {
       winLevel();
@@ -938,11 +1011,51 @@
     }
   }
 
+  function drawObstacles() {
+    for (let i = 0; i < obstacles.length; i++) {
+      const ob = obstacles[i];
+      // Faint dashed patrol track
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "rgba(201, 91, 69, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (ob.axis === "x") {
+        ctx.moveTo(ob.min + ob.w / 2, ob.y + ob.h / 2);
+        ctx.lineTo(ob.max + ob.w / 2, ob.y + ob.h / 2);
+      } else {
+        ctx.moveTo(ob.x + ob.w / 2, ob.min + ob.h / 2);
+        ctx.lineTo(ob.x + ob.w / 2, ob.max + ob.h / 2);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Hazard block body
+      ctx.fillStyle = "#c95b45";
+      ctx.strokeStyle = COLORS.wall;
+      ctx.lineWidth = 2;
+      drawRoundedRect(ob.x, ob.y, ob.w, ob.h, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner white X hazard mark
+      ctx.strokeStyle = "#fffdf7";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(ob.x + 6, ob.y + 6);
+      ctx.lineTo(ob.x + ob.w - 6, ob.y + ob.h - 6);
+      ctx.moveTo(ob.x + ob.w - 6, ob.y + 6);
+      ctx.lineTo(ob.x + 6, ob.y + ob.h - 6);
+      ctx.stroke();
+    }
+  }
+
   function render() {
     drawRoomBackground();
     drawElevators();
     drawPlatforms();
     drawSwitchAndDoor();
+    drawObstacles();
     drawWalls();
     drawCargo();
     drawPlayer();
