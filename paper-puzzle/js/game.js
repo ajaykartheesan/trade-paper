@@ -140,6 +140,7 @@
   };
 
   function getTargetScore() {
+    if (currentLevel === 5) return 500;
     if (currentLevel === 4) return 300;
     return currentLevel === 3 ? 200 : 100;
   }
@@ -247,7 +248,42 @@
   }
 
   function applyLevelLayout(lvl) {
-    if (lvl === 4) {
+    if (lvl === 5) {
+      // Level 5 (Finale): Grand 3-floor puzzle with 3 connected lifts, dual routes & 4 obstacles
+      platforms.splice(
+        0,
+        platforms.length,
+        { x: 28, y: 476, w: 200, h: 20, color: COLORS.coral },  // Floor 1 West (spawn)
+        { x: 356, y: 476, w: 248, h: 20, color: COLORS.amber }, // Floor 1 Center (transfer)
+        { x: 728, y: 476, w: 204, h: 20, color: COLORS.blue },  // Floor 1 East
+        { x: 96, y: 320, w: 240, h: 20, color: COLORS.sage },   // Floor 2 West (switch route)
+        { x: 604, y: 320, w: 260, h: 20, color: COLORS.sage },  // Floor 2 East (express route)
+        { x: 220, y: 162, w: 520, h: 20, color: COLORS.amber }  // Floor 3 Grand Exit Deck
+      );
+      elevators.splice(
+        0,
+        elevators.length,
+        { x: 252, y: 476, w: 80, h: 18, minY: 320, maxY: 476, targetY: 476, speed: 130, dy: 0, moving: false, tabColor: COLORS.sage },
+        { x: 626, y: 476, w: 80, h: 18, minY: 320, maxY: 476, targetY: 476, speed: 130, dy: 0, moving: false, tabColor: COLORS.blue },
+        { x: 438, y: 320, w: 86, h: 18, minY: 162, maxY: 320, targetY: 320, speed: 135, dy: 0, moving: false, tabColor: COLORS.coral }
+      );
+      puzzleSwitch.x = 136;
+      puzzleSwitch.y = 306;
+      exitDoor.x = 656;
+      exitDoor.y = 92;
+      player.x = 68;
+      player.y = 438;
+      cargo.x = 142;
+      cargo.y = 448;
+      obstacles.splice(
+        0,
+        obstacles.length,
+        { x: 380, y: 448, w: 26, h: 26, axis: "x", min: 364, max: 568, speed: 110, dir: 1 },
+        { x: 180, y: 292, w: 26, h: 26, axis: "x", min: 186, max: 304, speed: 95, dir: 1 },
+        { x: 620, y: 292, w: 26, h: 26, axis: "x", min: 612, max: 828, speed: 115, dir: -1 },
+        { x: 340, y: 134, w: 26, h: 26, axis: "x", min: 236, max: 600, speed: 122, dir: 1 }
+      );
+    } else if (lvl === 4) {
       // Level 4: Challenging 3-floor puzzle with 3 connected lifts & limited energy (80%)
       platforms.splice(
         0,
@@ -423,13 +459,13 @@
       } catch (_) {}
     }
     ui.winTitle.textContent = "LEVEL " + currentLevel + " CLEARED!";
-    if (currentLevel < 4) {
+    if (currentLevel < 5) {
       const next = currentLevel + 1;
       ui.winSubtitle.textContent = "Score: " + score + " / " + target + " — Level " + next + " is automatically unlocked!";
       ui.btnNextLevel.style.display = "inline-block";
       ui.btnNextLevel.textContent = "PLAY LEVEL " + next;
     } else {
-      ui.winSubtitle.textContent = "Score: " + score + " / " + target + " — Victory! Level 5 is automatically unlocked!";
+      ui.winSubtitle.textContent = "Score: " + score + " / " + target + " — Grand Finale Complete! You mastered all 5 puzzle rooms!";
       ui.btnNextLevel.style.display = "none";
     }
     mode = "win";
@@ -817,8 +853,8 @@
   }
 
   function drawRoomBackground() {
-    // Subtle room tint changes when rules are swapped
-    ctx.fillStyle = ruleSet === 1 ? "#eef6fb" : COLORS.roomBg;
+    // Subtle room tint changes when rules are swapped (golden tint on Level 5 finale)
+    ctx.fillStyle = ruleSet === 1 ? "#eef6fb" : currentLevel === 5 ? "#fff4dc" : COLORS.roomBg;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     // Wind streaks when Paper Breeze rule is active
@@ -1192,7 +1228,7 @@
   });
   ui.btnMenuTop.addEventListener("click", showMenu);
   ui.btnNextLevel.addEventListener("click", function () {
-    currentLevel = Math.min(4, currentLevel + 1);
+    currentLevel = Math.min(5, currentLevel + 1);
     startGame();
   });
   ui.btnReplay.addEventListener("click", startGame);
