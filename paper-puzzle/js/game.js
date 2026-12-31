@@ -29,7 +29,8 @@
     score: document.getElementById("hud-score"),
     door: document.getElementById("hud-door"),
     ruleGravity: document.getElementById("hud-rule-gravity"),
-    ruleWind: document.getElementById("hud-rule-wind"),
+    rulePlatform: document.getElementById("hud-rule-platform"),
+    ruleElevator: document.getElementById("hud-rule-elevator"),
     cargoFill: document.getElementById("hud-cargo-fill"),
     cargoPct: document.getElementById("hud-cargo-pct"),
     energy: document.getElementById("hud-energy"),
@@ -208,13 +209,24 @@
     if (ruleSet === 0) {
       ui.ruleGravity.textContent = "GRAVITY: NORMAL";
       ui.ruleGravity.className = "rule-pill active";
-      ui.ruleWind.textContent = "WIND: CALM";
-      ui.ruleWind.className = "rule-pill";
-    } else {
+      ui.rulePlatform.textContent = "PLAT: STILL";
+      ui.rulePlatform.className = "rule-pill";
+      ui.ruleElevator.textContent = "LIFT: UP ↑";
+      ui.ruleElevator.className = "rule-pill active";
+    } else if (ruleSet === 1) {
       ui.ruleGravity.textContent = "GRAVITY: LIGHT";
       ui.ruleGravity.className = "rule-pill breeze";
-      ui.ruleWind.textContent = "WIND: BREEZE →";
-      ui.ruleWind.className = "rule-pill breeze";
+      ui.rulePlatform.textContent = "PLAT: RIGHT →";
+      ui.rulePlatform.className = "rule-pill breeze";
+      ui.ruleElevator.textContent = "LIFT: DOWN ↓";
+      ui.ruleElevator.className = "rule-pill";
+    } else {
+      ui.ruleGravity.textContent = "GRAVITY: NORMAL";
+      ui.ruleGravity.className = "rule-pill active";
+      ui.rulePlatform.textContent = "PLAT: LEFT ←";
+      ui.rulePlatform.className = "rule-pill breeze";
+      ui.ruleElevator.textContent = "LIFT: UP ↑";
+      ui.ruleElevator.className = "rule-pill active";
     }
   }
 
@@ -224,7 +236,7 @@
   }
 
   function swapRules() {
-    ruleSet = ruleSet === 0 ? 1 : 0;
+    ruleSet = (ruleSet + 1) % 3;
     if (!scoredRuleSwap) {
       scoredRuleSwap = true;
       addScore(20);
@@ -432,7 +444,11 @@
       return false;
     }
     elevatorEnergy = Math.max(0, elevatorEnergy - cost);
-    el.targetY = Math.abs(el.y - el.minY) < 12 ? el.maxY : el.minY;
+    if (ruleSet === 1) {
+      el.targetY = el.maxY; // LIFT: DOWN ↓ rule
+    } else {
+      el.targetY = Math.abs(el.y - el.minY) < 12 ? el.maxY : el.minY;
+    }
     el.moving = true;
     updateHUD();
     return true;
@@ -549,7 +565,7 @@
 
     // Active environmental rules
     const activeGravity = ruleSet === 1 ? 560 : GRAVITY;
-    const windPush = ruleSet === 1 ? 52 : 0;
+    const windPush = ruleSet === 1 ? 52 : ruleSet === 2 ? -52 : 0;
 
     // Update drifting paper-breeze lines when wind is active
     if (ruleSet === 1) {
