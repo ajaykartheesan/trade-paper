@@ -11,6 +11,8 @@
     <header class="hud" aria-label="Puzzle room status">
       <div class="hud-group">
         <span class="hud-title">PAPER LIFT</span>
+        <span class="status-pill subtle" id="hud-level">LVL 1</span>
+        <span class="status-pill subtle" id="hud-score">SCORE: 0 / 100</span>
         <span class="status-pill" id="hud-door">DOOR: LOCKED</span>
         <div class="rules-hud" aria-label="Active environmental rules">
           <span class="rule-pill active" id="hud-rule-gravity">GRAVITY: NORMAL</span>
@@ -64,11 +66,12 @@
 
       <!-- Win Overlay -->
       <section class="overlay hidden" id="overlay-win" aria-live="polite">
-        <h2 class="title small">ROOM CLEARED!</h2>
-        <p class="subtitle">Nice work! You unlocked the door and escaped the paper room.</p>
+        <h2 class="title small" id="win-title">LEVEL 1 CLEARED!</h2>
+        <p class="subtitle" id="win-subtitle">Score: 100 / 100 — Level 2 is now unlocked!</p>
         <div class="btn-row">
-          <button type="button" class="primary-btn" id="btn-replay">PLAY AGAIN</button>
-          <button type="button" class="secondary-btn" id="btn-menu-win">MAIN MENU</button>
+          <button type="button" class="primary-btn" id="btn-next-level">NEXT LEVEL</button>
+          <button type="button" class="secondary-btn" id="btn-replay">PLAY AGAIN</button>
+          <button type="button" class="ghost-btn" id="btn-menu-win">MAIN MENU</button>
         </div>
       </section>
 

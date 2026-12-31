@@ -25,12 +25,16 @@
   const ctx = canvas.getContext("2d");
 
   const ui = {
+    level: document.getElementById("hud-level"),
+    score: document.getElementById("hud-score"),
     door: document.getElementById("hud-door"),
     ruleGravity: document.getElementById("hud-rule-gravity"),
     ruleWind: document.getElementById("hud-rule-wind"),
     cargoFill: document.getElementById("hud-cargo-fill"),
     cargoPct: document.getElementById("hud-cargo-pct"),
     hint: document.getElementById("hud-hint"),
+    winTitle: document.getElementById("win-title"),
+    winSubtitle: document.getElementById("win-subtitle"),
     overlayMenu: document.getElementById("overlay-menu"),
     overlayInstructions: document.getElementById("overlay-instructions"),
     overlayWin: document.getElementById("overlay-win"),
@@ -44,6 +48,7 @@
     btnReturn: document.getElementById("btn-return"),
     btnReset: document.getElementById("btn-reset"),
     btnMenuTop: document.getElementById("btn-menu-top"),
+    btnNextLevel: document.getElementById("btn-next-level"),
     btnReplay: document.getElementById("btn-replay"),
     btnMenuWin: document.getElementById("btn-menu-win"),
     btnRetryBroken: document.getElementById("btn-retry-broken"),
@@ -129,6 +134,18 @@
     damageFlash: 0,
   };
 
+  const TARGET_SCORE = 100;
+  let currentLevel = 1;
+  let unlockedLevel = 1;
+  try {
+    unlockedLevel = Math.max(1, Number(window.localStorage.getItem("paper_lift_unlocked_level")) || 1);
+  } catch (_) {
+    unlockedLevel = 1;
+  }
+  let score = 0;
+  let scoredPickup = false;
+  let scoredRuleSwap = false;
+
   // Two swappable environmental rules (press Space to swap)
   let ruleSet = 0; // 0 = Normal Gravity + Calm Wind, 1 = Light Gravity + Paper Breeze
   const windSpecks = Array.from({ length: 24 }, function () {
@@ -169,6 +186,9 @@
     ui.cargoFill.classList.toggle("low", pct <= 35);
     ui.cargoPct.textContent = pct + "%";
 
+    ui.level.textContent = "LVL " + currentLevel;
+    ui.score.textContent = "SCORE: " + score + " / " + TARGET_SCORE;
+
     if (ruleSet === 0) {
       ui.ruleGravity.textContent = "GRAVITY: NORMAL";
       ui.ruleGravity.className = "rule-pill active";
@@ -182,12 +202,47 @@
     }
   }
 
+  function addScore(points) {
+    score = Math.min(TARGET_SCORE, score + points);
+    updateHUD();
+  }
+
   function swapRules() {
     ruleSet = ruleSet === 0 ? 1 : 0;
+    if (!scoredRuleSwap) {
+      scoredRuleSwap = true;
+      addScore(20);
+    } else {
+      updateHUD();
+    }
+  }
+
+  function winLevel() {
+    score = TARGET_SCORE;
+    if (currentLevel === 1 && unlockedLevel < 2) {
+      unlockedLevel = 2;
+      try {
+        window.localStorage.setItem("paper_lift_unlocked_level", "2");
+      } catch (_) {}
+    }
+    ui.winTitle.textContent = "LEVEL " + currentLevel + " CLEARED!";
+    if (currentLevel === 1) {
+      ui.winSubtitle.textContent = "Score: " + score + " / " + TARGET_SCORE + " — Level 2 is automatically unlocked!";
+      ui.btnNextLevel.style.display = "inline-block";
+      ui.btnNextLevel.textContent = "PLAY LEVEL 2";
+    } else {
+      ui.winSubtitle.textContent = "Score: " + score + " / " + TARGET_SCORE + " — You completed both puzzle rooms!";
+      ui.btnNextLevel.style.display = "none";
+    }
+    mode = "win";
+    setOverlay("win");
     updateHUD();
   }
 
   function resetRoom() {
+    score = 0;
+    scoredPickup = false;
+    scoredRuleSwap = false;
     player.x = 92;
     player.y = 418;
     player.vx = 0;
@@ -195,7 +250,7 @@
     player.grounded = false;
     player.facing = 1;
     player.activeElevator = null;
-    cargo.x = 156;
+    cargo.x = currentLevel === 2 ? 172 : 156;
     cargo.y = 430;
     cargo.vx = 0;
     cargo.vy = 0;
@@ -204,6 +259,19 @@
     cargo.activeElevator = null;
     cargo.damageFlash = 0;
     puzzleSwitch.pressed = false;
+    if (currentLevel === 2) {
+      puzzleSwitch.x = 140;
+      puzzleSwitch.y = 216;
+      platforms[1].x = 340;
+      platforms[1].y = 390;
+      elevators[0].minY = 230;
+      elevators[1].minY = 155;
+    } else {
+      puzzleSwitch.x = 800;
+      puzzleSwitch.y = 306;
+      platforms[1].x = 360;
+      platforms[1].y = 410;
+    }
     elevators[0].y = 456;
     elevators[0].targetY = 456;
     elevators[0].moving = false;
@@ -256,6 +324,10 @@
       cargo.vx = 0;
       cargo.vy = 0;
       cargo.activeElevator = null;
+      if (!scoredPickup) {
+        scoredPickup = true;
+        addScore(20);
+      }
       return;
     }
 
@@ -404,7 +476,7 @@
       (rectsOverlap(player, puzzleSwitch) || (!cargo.carried && rectsOverlap(cargo, puzzleSwitch)))
     ) {
       puzzleSwitch.pressed = true;
-      updateHUD();
+      addScore(40);
     }
 
     // Update fragile cargo
@@ -475,10 +547,9 @@
       }
     }
 
-    // Check exit door
+    // Check exit door (victory condition: unlocked door reached -> 100/100 target score)
     if (puzzleSwitch.pressed && rectsOverlap(player, exitDoor)) {
-      mode = "win";
-      setOverlay("win");
+      winLevel();
     }
   }
 
@@ -831,6 +902,10 @@
     }
   });
   ui.btnMenuTop.addEventListener("click", showMenu);
+  ui.btnNextLevel.addEventListener("click", function () {
+    currentLevel = 2;
+    startGame();
+  });
   ui.btnReplay.addEventListener("click", startGame);
   ui.btnMenuWin.addEventListener("click", showMenu);
   ui.btnRetryBroken.addEventListener("click", startGame);
