@@ -418,34 +418,31 @@
         { x: 640, y: 127, w: 26, h: 26, axis: "x", min: 568, max: 740, speed: 100, dir: -1 }
       );
     } else {
+      // Level 1: Super easy beginner room — wide platforms, no obstacles, switch & door right ahead!
       platforms.splice(
         0,
         platforms.length,
-        { x: 28, y: 456, w: 204, h: 20, color: COLORS.coral },
-        { x: 360, y: 410, w: 210, h: 20, color: COLORS.sage },
-        { x: 720, y: 320, w: 212, h: 20, color: COLORS.amber },
-        { x: 100, y: 230, w: 224, h: 20, color: COLORS.blue },
-        { x: 560, y: 155, w: 320, h: 20, color: COLORS.sage }
+        { x: 28, y: 456, w: 300, h: 20, color: COLORS.coral },  // Wide spawn ledge
+        { x: 356, y: 420, w: 250, h: 20, color: COLORS.sage },  // Easy middle step (switch here!)
+        { x: 636, y: 384, w: 296, h: 20, color: COLORS.amber }, // Wide exit platform
+        { x: 100, y: 240, w: 224, h: 20, color: COLORS.blue },  // Optional upper balcony
+        { x: 560, y: 175, w: 320, h: 20, color: COLORS.sage }   // Optional top deck
       );
       elevators.splice(
         0,
         elevators.length,
-        { x: 256, y: 456, w: 84, h: 18, minY: 230, maxY: 456, targetY: 456, speed: 120, dy: 0, moving: false, tabColor: COLORS.blue },
-        { x: 604, y: 410, w: 86, h: 18, minY: 155, maxY: 410, targetY: 410, speed: 130, dy: 0, moving: false, tabColor: COLORS.coral }
+        { x: 256, y: 456, w: 84, h: 18, minY: 240, maxY: 456, targetY: 456, speed: 120, dy: 0, moving: false, tabColor: COLORS.blue },
+        { x: 604, y: 384, w: 86, h: 18, minY: 175, maxY: 384, targetY: 384, speed: 130, dy: 0, moving: false, tabColor: COLORS.coral }
       );
-      puzzleSwitch.x = 800;
-      puzzleSwitch.y = 306;
+      puzzleSwitch.x = 456;
+      puzzleSwitch.y = 406;
       exitDoor.x = 800;
-      exitDoor.y = 85;
+      exitDoor.y = 314;
       player.x = 92;
       player.y = 418;
       cargo.x = 156;
       cargo.y = 430;
-      obstacles.splice(
-        0,
-        obstacles.length,
-        { x: 420, y: 382, w: 26, h: 26, axis: "x", min: 368, max: 538, speed: 85, dir: 1 }
-      );
+      obstacles.splice(0, obstacles.length);
     }
   }
 
@@ -508,7 +505,7 @@
   }
 
   function tryActivateElevator(el) {
-    const cost = currentLevel === 3 ? 12 : 15;
+    const cost = currentLevel === 1 ? 5 : currentLevel === 3 ? 12 : 15;
     if (elevatorEnergy < cost) {
       elevatorEnergy = 0;
       updateHUD();
