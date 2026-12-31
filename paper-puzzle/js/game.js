@@ -32,6 +32,7 @@
     ruleWind: document.getElementById("hud-rule-wind"),
     cargoFill: document.getElementById("hud-cargo-fill"),
     cargoPct: document.getElementById("hud-cargo-pct"),
+    energy: document.getElementById("hud-energy"),
     hint: document.getElementById("hud-hint"),
     winTitle: document.getElementById("win-title"),
     winSubtitle: document.getElementById("win-subtitle"),
@@ -145,6 +146,8 @@
   } catch (_) {
     unlockedLevel = 1;
   }
+  const MAX_ELEVATOR_ENERGY = 100;
+  let elevatorEnergy = MAX_ELEVATOR_ENERGY;
   let score = 0;
   let scoredPickup = false;
   let scoredRuleSwap = false;
@@ -191,6 +194,13 @@
 
     ui.level.textContent = "LVL " + currentLevel;
     ui.score.textContent = "SCORE: " + score + " / " + TARGET_SCORE;
+    ui.energy.textContent = "LIFT: " + elevatorEnergy + "%";
+    if (elevatorEnergy <= 0) {
+      ui.energy.classList.remove("subtle");
+      ui.hint.textContent = "Elevator energy empty! Press R to reset";
+    } else {
+      ui.energy.classList.add("subtle");
+    }
 
     if (ruleSet === 0) {
       ui.ruleGravity.textContent = "GRAVITY: NORMAL";
@@ -377,6 +387,7 @@
   }
 
   function resetRoom() {
+    elevatorEnergy = MAX_ELEVATOR_ENERGY;
     score = 0;
     scoredPickup = false;
     scoredRuleSwap = false;
@@ -409,12 +420,25 @@
     return null;
   }
 
+  function tryActivateElevator(el) {
+    const cost = currentLevel === 3 ? 12 : 15;
+    if (elevatorEnergy < cost) {
+      elevatorEnergy = 0;
+      updateHUD();
+      return false;
+    }
+    elevatorEnergy = Math.max(0, elevatorEnergy - cost);
+    el.targetY = Math.abs(el.y - el.minY) < 12 ? el.maxY : el.minY;
+    el.moving = true;
+    updateHUD();
+    return true;
+  }
+
   function interact() {
     // 1. If Player 1 is on or right next to an elevator, toggle it between top & bottom stops
     const el = findNearbyElevator();
     if (el && (player.activeElevator === el || cargo.carried)) {
-      el.targetY = Math.abs(el.y - el.minY) < 12 ? el.maxY : el.minY;
-      el.moving = true;
+      tryActivateElevator(el);
       return;
     }
 
@@ -446,8 +470,7 @@
 
     // 3. Fallback: operate nearby elevator even if not standing on it
     if (el) {
-      el.targetY = Math.abs(el.y - el.minY) < 12 ? el.maxY : el.minY;
-      el.moving = true;
+      tryActivateElevator(el);
     }
   }
 
