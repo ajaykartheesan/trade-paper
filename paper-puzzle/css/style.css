@@ -92,6 +92,36 @@ body {
   border: 1.5px solid rgba(61, 64, 91, 0.25);
 }
 
+.rules-hud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rule-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(61, 64, 91, 0.08);
+  color: var(--muted);
+  border: 1.5px solid rgba(61, 64, 91, 0.2);
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.rule-pill.active {
+  background: rgba(107, 154, 196, 0.26);
+  color: #214a6b;
+  border-color: rgba(107, 154, 196, 0.75);
+}
+
+.rule-pill.breeze {
+  background: rgba(242, 204, 143, 0.45);
+  color: #6b4e16;
+  border-color: rgba(214, 158, 46, 0.75);
+}
+
 .cargo-label {
   font-size: 10px;
   font-weight: 800;

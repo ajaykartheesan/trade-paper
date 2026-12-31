@@ -26,6 +26,8 @@
 
   const ui = {
     door: document.getElementById("hud-door"),
+    ruleGravity: document.getElementById("hud-rule-gravity"),
+    ruleWind: document.getElementById("hud-rule-wind"),
     cargoFill: document.getElementById("hud-cargo-fill"),
     cargoPct: document.getElementById("hud-cargo-pct"),
     hint: document.getElementById("hud-hint"),
@@ -127,6 +129,17 @@
     damageFlash: 0,
   };
 
+  // Two swappable environmental rules (press Space to swap)
+  let ruleSet = 0; // 0 = Normal Gravity + Calm Wind, 1 = Light Gravity + Paper Breeze
+  const windSpecks = Array.from({ length: 24 }, function () {
+    return {
+      x: 28 + Math.random() * (WIDTH - 56),
+      y: 28 + Math.random() * (HEIGHT - 72),
+      len: 10 + Math.random() * 14,
+      speed: 140 + Math.random() * 120,
+    };
+  });
+
   let mode = "menu"; // "menu" | "playing" | "instructions" | "win" | "broken" | "exit"
   let lastTime = 0;
   const keys = new Set();
@@ -155,6 +168,23 @@
     ui.cargoFill.classList.toggle("warn", pct > 35 && pct <= 65);
     ui.cargoFill.classList.toggle("low", pct <= 35);
     ui.cargoPct.textContent = pct + "%";
+
+    if (ruleSet === 0) {
+      ui.ruleGravity.textContent = "GRAVITY: NORMAL";
+      ui.ruleGravity.className = "rule-pill active";
+      ui.ruleWind.textContent = "WIND: CALM";
+      ui.ruleWind.className = "rule-pill";
+    } else {
+      ui.ruleGravity.textContent = "GRAVITY: LIGHT";
+      ui.ruleGravity.className = "rule-pill breeze";
+      ui.ruleWind.textContent = "WIND: BREEZE →";
+      ui.ruleWind.className = "rule-pill breeze";
+    }
+  }
+
+  function swapRules() {
+    ruleSet = ruleSet === 0 ? 1 : 0;
+    updateHUD();
   }
 
   function resetRoom() {
@@ -298,20 +328,36 @@
     }
     if (moveX !== 0) player.facing = moveX;
 
-    // Jump
-    if ((keys.has("KeyW") || keys.has("ArrowUp") || keys.has("Space")) && player.grounded) {
-      player.vy = JUMP_FORCE;
+    // Jump (W / Up Arrow; Space swaps environmental rules)
+    if ((keys.has("KeyW") || keys.has("ArrowUp")) && player.grounded) {
+      player.vy = ruleSet === 1 ? JUMP_FORCE * 0.9 : JUMP_FORCE;
       player.grounded = false;
       player.activeElevator = null;
     }
 
-    // Gravity
-    player.vy = Math.min(820, player.vy + GRAVITY * dt);
+    // Active environmental rules
+    const activeGravity = ruleSet === 1 ? 560 : GRAVITY;
+    const windPush = ruleSet === 1 ? 52 : 0;
+
+    // Update drifting paper-breeze lines when wind is active
+    if (ruleSet === 1) {
+      for (let i = 0; i < windSpecks.length; i++) {
+        const ws = windSpecks[i];
+        ws.x += ws.speed * dt;
+        if (ws.x > WIDTH - 28) {
+          ws.x = 28;
+          ws.y = 28 + Math.random() * (HEIGHT - 72);
+        }
+      }
+    }
+
+    // Gravity + gentle breeze drift
+    player.vy = Math.min(820, player.vy + activeGravity * dt);
 
     const solids = walls.concat(platforms);
 
     // Move horizontally & resolve walls/platforms
-    player.x += player.vx * dt;
+    player.x += (player.vx + windPush * 0.45) * dt;
     for (let i = 0; i < solids.length; i++) {
       const s = solids[i];
       if (rectsOverlap(player, s)) {
@@ -370,8 +416,8 @@
       if (cargo.activeElevator) {
         cargo.y += cargo.activeElevator.dy;
       }
-      cargo.vx *= 0.88;
-      cargo.vy = Math.min(820, cargo.vy + GRAVITY * dt);
+      cargo.vx = cargo.vx * 0.88 + windPush * 0.14;
+      cargo.vy = Math.min(820, cargo.vy + activeGravity * dt);
 
       // Horizontal cargo collisions
       cargo.x += cargo.vx * dt;
@@ -451,8 +497,24 @@
   }
 
   function drawRoomBackground() {
-    ctx.fillStyle = COLORS.roomBg;
+    // Subtle room tint changes when rules are swapped
+    ctx.fillStyle = ruleSet === 1 ? "#eef6fb" : COLORS.roomBg;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Wind streaks when Paper Breeze rule is active
+    if (ruleSet === 1) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(107, 154, 196, 0.35)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < windSpecks.length; i++) {
+        const ws = windSpecks[i];
+        ctx.beginPath();
+        ctx.moveTo(ws.x, ws.y);
+        ctx.lineTo(ws.x + ws.len, ws.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Light graph-paper grid
     ctx.strokeStyle = COLORS.gridLine;
@@ -737,7 +799,9 @@
     }
     keys.add(event.code);
 
-    if (event.code === "KeyE" && mode === "playing") {
+    if (event.code === "Space" && mode === "playing") {
+      swapRules();
+    } else if (event.code === "KeyE" && mode === "playing") {
       interact();
     } else if (event.code === "KeyR" && mode === "playing") {
       resetRoom();
